@@ -42,9 +42,7 @@ static void share_destroy(struct Curl_share *share)
    * during its destruction. */
   share->magic = 0;
 
-  if(share->cpool.initialized) {
-    Curl_cpool_destroy(&share->cpool, share->admin);
-  }
+  Curl_cpool_destroy(&share->cpool, share->admin);
 
   Curl_dnscache_destroy(&share->dnscache);
 
@@ -283,8 +281,7 @@ CURLSHcode curl_share_setopt(CURLSH *sh, CURLSHoption option, ...)
       break;
 
     case CURL_LOCK_DATA_CONNECT:
-      if(share->cpool.initialized)
-        Curl_cpool_destroy(&share->cpool, share->admin);
+      Curl_cpool_destroy(&share->cpool, share->admin);
       break;
 
     default:
