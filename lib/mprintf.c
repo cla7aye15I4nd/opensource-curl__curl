@@ -1146,16 +1146,14 @@ static int formatf(void *userp, /* untouched by format(), sent to the
       p.width = optr->width;
 
     /* pick up the specified precision */
-    if(p.flags & FLAGS_PRECPARAM) {
+    if(p.flags & FLAGS_PRECPARAM)
       p.prec = (int)input[optr->precision].val.nums;
-      if(p.prec < 0)
-        /* "A negative precision is taken as if the precision were
-           omitted." */
-        p.prec = -1;
-    }
     else if(p.flags & FLAGS_PREC)
-      p.prec = (optr->precision < 0) ? -1 : optr->precision;
+      p.prec = optr->precision;
     else
+      p.prec = -1;
+    if(p.prec < 0)
+      /* A negative precision is treated as omitted. */
       p.prec = -1;
 
     switch(iptr->type) {
