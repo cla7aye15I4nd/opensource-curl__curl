@@ -106,7 +106,8 @@ static CURLcode test_unit1660(const char *arg)
   struct hsts *h = Curl_hsts_init();
   int i;
   const char *chost;
-  CURL *easy;
+  struct Curl_easy *easy;
+  CURLSH *share;
   char savename[256];
   char longhost[2100];
 
@@ -263,7 +264,30 @@ static CURLcode test_unit1660(const char *arg)
   }
 #endif
   Curl_hsts_cleanup(&h);
+  share = curl_share_init();
+  fail_unless(share, "creating HSTS share failed");
+  if(share) {
+    fail_unless(!curl_share_setopt(share, CURLSHOPT_SHARE,
+                                   CURL_LOCK_DATA_HSTS),
+                "sharing HSTS failed");
+    fail_unless(!curl_easy_setopt(easy, CURLOPT_SHARE, share),
+                "attaching share failed");
+    fail_unless(!curl_easy_setopt(easy, CURLOPT_HSTS_CTRL, 0L),
+                "detaching shared cache failed");
+    fail_unless(!curl_easy_setopt(easy, CURLOPT_HSTS_CTRL, CURLHSTS_ENABLE),
+                "creating private cache failed");
+    fail_unless(!curl_easy_setopt(easy, CURLOPT_HSTS, NULL) && !easy->hsts,
+                "clearing HSTS files kept the private cache");
+    fail_unless(!curl_easy_setopt(easy, CURLOPT_HSTS_CTRL, CURLHSTS_ENABLE),
+                "creating private cache failed");
+    fail_unless(!curl_easy_setopt(easy, CURLOPT_HSTS_CTRL, 0L),
+                "disabling private cache failed");
+    fail_unless(!curl_easy_setopt(easy, CURLOPT_HSTS_CTRL, CURLHSTS_ENABLE),
+                "creating private cache failed");
+  }
   curl_easy_cleanup(easy);
+  if(share)
+    fail_unless(!curl_share_cleanup(share), "share cleanup failed");
   curl_global_cleanup();
 
   UNITTEST_END(curl_global_cleanup())
