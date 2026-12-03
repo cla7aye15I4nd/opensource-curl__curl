@@ -199,10 +199,32 @@ static void t3230_test_socket_all_timer_failure(void)
   curl_multi_cleanup(handle);
 }
 
+static void t3230_test_cleanup_timer(void)
+{
+  CURLM *multi = curl_multi_init();
+  struct Curl_easy *easy = curl_easy_init();
+
+  if(!easy || !multi || curl_multi_add_handle(multi, easy))
+    fail("could not add easy handle");
+  else {
+    Curl_expire(easy, 60000, EXPIRE_TIMEOUT);
+    fail_unless(easy->state.timeouts.splaynode.registered,
+                "timer was not registered");
+    fail_unless(!curl_multi_cleanup(multi), "multi cleanup failed");
+    multi = NULL;
+    fail_unless(!easy->state.timeouts.splaynode.registered,
+                "timer still registered after multi cleanup");
+  }
+  if(multi)
+    curl_multi_cleanup(multi);
+  curl_easy_cleanup(easy);
+}
+
 static CURLcode test_unit3230(const char *arg)
 {
   UNITTEST_BEGIN(t3230_setup())
 
+  t3230_test_cleanup_timer();
   t3230_test_timer_updates();
   t3230_test_add_handle_timer_failure();
   t3230_test_socket_all_timer_failure();
