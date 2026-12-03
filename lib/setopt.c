@@ -1819,12 +1819,15 @@ static CURLcode setopt_copypostfields(const char *ptr, struct UserDefined *s)
   if(!ptr || s->postfieldsize == -1) {
     if(ptr && (strlen(ptr) > CURL_MAX_INPUT_LENGTH))
       return CURLE_BAD_FUNCTION_ARGUMENT;
-    curlx_safefree(s->a.str_copypostfields);
     if(ptr) {
-      s->a.str_copypostfields = curlx_strdup(ptr);
-      if(!s->a.str_copypostfields)
+      char *p = curlx_strdup(ptr);
+      if(!p)
         return CURLE_OUT_OF_MEMORY;
+      curlx_free(s->a.str_copypostfields);
+      s->a.str_copypostfields = p;
     }
+    else
+      curlx_safefree(s->a.str_copypostfields);
   }
   else {
     size_t pflen = curlx_sotouz_range(s->postfieldsize, 0, SIZE_MAX);
