@@ -919,7 +919,7 @@ static bool out_number(void *userp,
 
   if(prec > 0)
     /* the precision zeros are output right before the digits */
-    width -= prec;
+    width = (width > prec) ? (width - prec) : 0;
 
   if(is_alt && base == 16)
     width -= 2;
@@ -1154,7 +1154,7 @@ static int formatf(void *userp, /* untouched by format(), sent to the
         p.prec = -1;
     }
     else if(p.flags & FLAGS_PREC)
-      p.prec = optr->precision;
+      p.prec = (optr->precision < 0) ? -1 : optr->precision;
     else
       p.prec = -1;
 

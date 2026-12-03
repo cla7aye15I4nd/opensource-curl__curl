@@ -425,7 +425,8 @@ static CURLFORMcode formadd(struct curl_httppost **httppost,
 
       /* Get contents from a given filename */
     case CURLFORM_FILECONTENT:
-      if(curr->flags & (HTTPPOST_PTRCONTENTS | HTTPPOST_READFILE))
+      if(Curl_bufref_ptr(&curr->value) ||
+         (curr->flags & (HTTPPOST_PTRCONTENTS | HTTPPOST_READFILE)))
         retval = CURL_FORMADD_OPTION_TWICE;
       else {
         avalue = form_ptr_arg(char *);
