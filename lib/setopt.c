@@ -1815,40 +1815,32 @@ static CURLcode setopt_cptr_proxy(struct Curl_easy *data, CURLoption option,
  */
 static CURLcode setopt_copypostfields(const char *ptr, struct UserDefined *s)
 {
-  CURLcode result = CURLE_OK;
+  char *copy = NULL;
+
   if(s->postfieldsize < -1)
     return CURLE_BAD_FUNCTION_ARGUMENT;
-  if(!ptr || s->postfieldsize == -1) {
-    if(ptr && (strlen(ptr) > CURL_MAX_INPUT_LENGTH))
-      return CURLE_BAD_FUNCTION_ARGUMENT;
-    curlx_safefree(s->a.str_copypostfields);
-    if(ptr) {
-      s->a.str_copypostfields = curlx_strdup(ptr);
-      if(!s->a.str_copypostfields)
-        return CURLE_OUT_OF_MEMORY;
+  if(ptr) {
+    if(s->postfieldsize == -1) {
+      if(strlen(ptr) > CURL_MAX_INPUT_LENGTH)
+        return CURLE_BAD_FUNCTION_ARGUMENT;
+      copy = curlx_strdup(ptr);
     }
-  }
-  else {
-    size_t pflen = curlx_sotouz_range(s->postfieldsize, 0, SIZE_MAX);
-    if(pflen == SIZE_MAX)
-      return CURLE_OUT_OF_MEMORY;
     else {
-      /* Allocate even when size == 0. This satisfies the need of possible
-         later address compare to detect the COPYPOSTFIELDS mode, and to mark
-         that postfields is used rather than read function or form data. */
-      char *p = curlx_memdup0(ptr, pflen);
-      if(!p)
+      size_t len = curlx_sotouz_range(s->postfieldsize, 0, SIZE_MAX);
+      if(len == SIZE_MAX)
         return CURLE_OUT_OF_MEMORY;
-      else {
-        curlx_free(s->a.str_copypostfields);
-        s->a.str_copypostfields = p;
-      }
+      /* Even a zero-length copy marks this as COPYPOSTFIELDS data. */
+      copy = curlx_memdup0(ptr, len);
     }
+    if(!copy)
+      return CURLE_OUT_OF_MEMORY;
   }
 
-  s->postfields = s->a.str_copypostfields;
+  curlx_free(s->a.str_copypostfields);
+  s->a.str_copypostfields = copy;
+  s->postfields = copy;
   s->method = HTTPREQ_POST;
-  return result;
+  return CURLE_OK;
 }
 #endif
 

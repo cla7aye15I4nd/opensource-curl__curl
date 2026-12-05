@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+unittest
+CURLOPT_COPYPOSTFIELDS
+</keywords>
+</info>
+
+<client>
+<features>
+unittest
+http
+TrackMemory
+!torture
+</features>
+<name>
+Keep copied POST data on allocation failure
+</name>
+</client>
+</testcase>
