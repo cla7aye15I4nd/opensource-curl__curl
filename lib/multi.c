@@ -3087,6 +3087,7 @@ CURLMcode curl_multi_cleanup(CURLM *m)
           /* if DONE was never called for this handle */
           (void)multi_done(data, CURLE_OK, TRUE);
 
+        Curl_expire_clear_all(data);
         data->multi = NULL; /* clear the association */
         Curl_uint32_tbl_remove(&multi->xfers, mid);
         data->mid = UINT32_MAX;
@@ -3107,6 +3108,7 @@ CURLMcode curl_multi_cleanup(CURLM *m)
     Curl_cshutdn_destroy(&multi->cshutdn, multi->admin);
     if(multi->admin) {
       CURL_TRC_M(multi->admin, "multi_cleanup, closing admin handle, done");
+      Curl_expire_clear_all(multi->admin);
       multi->admin->multi = NULL;
       Curl_uint32_tbl_remove(&multi->xfers, multi->admin->mid);
       Curl_close(&multi->admin);
