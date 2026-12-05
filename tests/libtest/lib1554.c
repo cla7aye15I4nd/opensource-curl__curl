@@ -72,11 +72,19 @@ static CURLcode test_lib1554(const char *URL)
   curl_share_setopt(share, CURLSHOPT_LOCKFUNC, t1554_test_lock);
   curl_share_setopt(share, CURLSHOPT_UNLOCKFUNC, t1554_test_unlock);
 
-  /* Loop the transfer and cleanup the handle properly every lap. This
-     still reuses connections since the pool is in the shared object! */
+  /* The second transfer reuses the first connection. Unsharing the pool
+     before the third transfer forces it to open a new connection. */
 
   for(i = 0; i < 3; i++) {
-    CURL *curl = curl_easy_init();
+    CURL *curl;
+    if(i == 2) {
+      if(curl_share_setopt(share, CURLSHOPT_UNSHARE, CURL_LOCK_DATA_CONNECT) ||
+         curl_share_setopt(share, CURLSHOPT_SHARE, CURL_LOCK_DATA_CONNECT)) {
+        result = TEST_ERR_FAILURE;
+        goto test_cleanup;
+      }
+    }
+    curl = curl_easy_init();
     if(curl) {
       curl_easy_setopt(curl, CURLOPT_URL, URL);
 
@@ -86,15 +94,22 @@ static CURLcode test_lib1554(const char *URL)
       /* Perform the request, result gets the return code */
       result = curl_easy_perform(curl);
 
+      if(!result) {
+        long connects = -1;
+        result = curl_easy_getinfo(curl, CURLINFO_NUM_CONNECTS, &connects);
+        if(!result && connects != (i == 1 ? 0 : 1)) {
+          curl_mfprintf(stderr, "transfer %d opened %ld connections\n",
+                        i, connects);
+          result = TEST_ERR_FAILURE;
+        }
+      }
+
       /* always cleanup */
       curl_easy_cleanup(curl);
 
       /* Check for errors */
-      if(result != CURLE_OK) {
-        curl_mfprintf(stderr, "curl_easy_perform() failed: %s\n",
-                      curl_easy_strerror(result));
+      if(result)
         goto test_cleanup;
-      }
     }
   }
 
