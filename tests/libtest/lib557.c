@@ -932,6 +932,13 @@ static int test_width_precision(void)
   if(rc != 325)
     errors++;
 
+  rc = curl_msnprintf(larger, sizeof(larger), "%.-2147483647d", 12);
+  if(rc != 2 || strcmp(larger, "12"))
+    errors++;
+  rc = curl_msnprintf(larger, 4, "%#.*x", INT_MAX, 1U);
+  if(rc != 3 || strcmp(larger, "0x0"))
+    errors++;
+
   /* integer precision is not limited to the size of the work buffer */
   rc = curl_msnprintf(larger, sizeof(larger), "%.400d", 7);
   if(rc != 400 || strspn(larger, "0") != 399 || strcmp(&larger[399], "7"))
