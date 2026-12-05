@@ -1229,15 +1229,13 @@ static CURLcode setopt_long_misc(struct Curl_easy *data, CURLoption option,
       }
       data->hsts->flags = (unsigned int)arg;
     }
-    else if(!data->share || !data->share->hsts) {
-      /* throw away the HSTS cache unless shared */
+    else if(data->hsts && data->share && (data->hsts == data->share->hsts))
+      /* detach from the shared HSTS cache without freeing it */
+      data->hsts = NULL;
+    else {
       Curl_hsts_cleanup(&data->hsts);
-      /* flush all the entries */
       Curl_frzn_strs_safefree(&data->set.a.hsts_files);
     }
-    else
-      /* detach from shared HSTS cache without freeing it */
-      data->hsts = NULL;
     break;
 #endif
 #ifndef CURL_DISABLE_ALTSVC
@@ -2486,7 +2484,7 @@ static CURLcode setopt_cptr_misc(struct Curl_easy *data, CURLoption option,
     else {
       /* clear the list of HSTS files */
       Curl_frzn_strs_safefree(&data->set.a.hsts_files);
-      if(!data->share || !data->share->hsts)
+      if(!data->share || (data->hsts != data->share->hsts))
         /* throw away the HSTS cache unless shared */
         Curl_hsts_cleanup(&data->hsts);
     }
