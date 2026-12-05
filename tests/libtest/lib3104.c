@@ -47,6 +47,14 @@ static CURLcode test_lib3104(const char *URL)
   easy_setopt(curl, CURLOPT_COOKIELIST,
               "example.com\tFALSE\t/\tFALSE\t0\tname\tvalue");
 
+  /* Disable the shared engine, create a private one, then drop it. */
+  easy_setopt(curl, CURLOPT_COOKIEFILE, NULL);
+  easy_setopt(curl, CURLOPT_COOKIELIST,
+              "example.com\tFALSE\t/\tFALSE\t0\tprivate\tone");
+  easy_setopt(curl, CURLOPT_COOKIEFILE, NULL);
+  easy_setopt(curl, CURLOPT_SHARE, NULL);
+  easy_setopt(curl, CURLOPT_SHARE, share);
+
   result = curl_easy_perform(curl);
   if(result) {
     curl_mfprintf(stderr, "curl_easy_perform() failed: %s\n",
