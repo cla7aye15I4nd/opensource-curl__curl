@@ -2370,7 +2370,8 @@ sub RETR_ftp {
                 senddata $send;
             }
             close_dataconn(0);
-            sendcontrol "226 File transfer complete\r\n";
+            my @reply = getpart("reply", "retrresponse$testpart");
+            sendcontrol(@reply ? join("", @reply) : "226 File transfer complete\r\n");
         }
     }
     else {

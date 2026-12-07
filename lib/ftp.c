@@ -3617,13 +3617,12 @@ static CURLcode ftp_done_secondary_socket(struct Curl_easy *data,
   struct connectdata *conn = data->conn;
   if(ftpc->chain_data.cf) {
     if(!result && ftpc->dont_check && data->req.maxdownload > 0) {
-      /* partial download completed */
+      /* ABOR replies cannot be reliably associated with later commands. */
+      connclose(conn);
       result = Curl_pp_sendf(data, &ftpc->pp, "%s", "ABOR");
-      if(result) {
+      if(result)
         failf(data, "Failure sending ABOR command: %s",
               curl_easy_strerror(result));
-        connclose(conn); /* connection closure */
-      }
     }
 
     ftp_close_chain_data(data, ftpc);
@@ -3660,10 +3659,7 @@ static CURLcode ftp_done_control_reply(struct Curl_easy *data,
       return result;
 
     if(ftpc->dont_check && data->req.maxdownload > 0) {
-      /* we have sent ABOR and there is no reliable way to check if it was
-       * successful or not; we have to close the connection now */
       infof(data, "partial download completed, closing connection");
-      connclose(conn);
       return result;
     }
 
