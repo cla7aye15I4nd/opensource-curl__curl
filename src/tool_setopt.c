@@ -411,10 +411,6 @@ static CURLcode libcurl_generate_mime_part(CURL *curl,
   const char *filename = part->filename;
   char *escaped;
 
-  /* Parts are linked in reverse order. */
-  if(part->prev)
-    result = libcurl_generate_mime_part(curl, config, part->prev, mimeno);
-
   /* Create the part. */
   if(!result)
     result = easysrc_addf(&easysrc_code, "part%d = curl_mime_addpart(mime%d);",
@@ -558,10 +554,24 @@ static CURLcode libcurl_generate_mime(CURL *curl,
     result = easysrc_addf(&easysrc_clean, "mime%d = NULL;", *mimeno);
 
   if(toolmime->subparts && !result) {
+    struct tool_mime *part;
+    struct tool_mime **parts;
+    size_t count = 0;
+    size_t i;
+
+    /* Conversion has already checked the part count and nesting depth. */
+    for(part = toolmime->subparts; part; part = part->prev)
+      count++;
+    parts = curlx_malloc(count * sizeof(*parts));
+    if(!parts)
+      return CURLE_OUT_OF_MEMORY;
+    for(part = toolmime->subparts, i = count; part; part = part->prev)
+      parts[--i] = part;
+
     result = easysrc_addf(&easysrc_decl, "curl_mimepart *part%d;", *mimeno);
-    if(!result)
-      result = libcurl_generate_mime_part(curl, config,
-                                          toolmime->subparts, *mimeno);
+    for(i = 0; !result && i < count; i++)
+      result = libcurl_generate_mime_part(curl, config, parts[i], *mimeno);
+    curlx_free(parts);
   }
 
   return result;

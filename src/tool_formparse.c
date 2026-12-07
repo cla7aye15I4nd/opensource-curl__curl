@@ -258,9 +258,13 @@ static int tool_mime_stdin_seek(void *instream, curl_off_t offset, int whence)
 /* Translate an internal mime tree into a libcurl mime tree. */
 
 #define MAX_FORMPARTS 100000 /* arbitrarily picked */
+#define MAX_FORMDEPTH 40 /* same nesting limit as libcurl MIME */
+
+static CURLcode tool2curlmime_depth(CURL *curl, struct tool_mime *m,
+                                    curl_mime **mime, unsigned int depth);
 
 static CURLcode tool2curlparts(CURL *curl, struct tool_mime *m,
-                               curl_mime *mime)
+                               curl_mime *mime, unsigned int depth)
 {
   CURLcode result = CURLE_OK;
   struct tool_mime *curr;
@@ -302,7 +306,7 @@ static CURLcode tool2curlparts(CURL *curl, struct tool_mime *m,
 
     switch(node->kind) {
     case TOOLMIME_PARTS:
-      result = tool2curlmime(curl, node, &submime);
+      result = tool2curlmime_depth(curl, node, &submime, depth + 1);
       if(!result) {
         result = curl_mime_subparts(part, submime);
         if(result)
@@ -357,20 +361,29 @@ static CURLcode tool2curlparts(CURL *curl, struct tool_mime *m,
   return result;
 }
 
-CURLcode tool2curlmime(CURL *curl, struct tool_mime *m, curl_mime **mime)
+static CURLcode tool2curlmime_depth(CURL *curl, struct tool_mime *m,
+                                    curl_mime **mime, unsigned int depth)
 {
   CURLcode result = CURLE_OK;
 
+  *mime = NULL;
+  if(depth >= MAX_FORMDEPTH)
+    return CURLE_TOO_LARGE;
   *mime = curl_mime_init(curl);
   if(!*mime)
     result = CURLE_OUT_OF_MEMORY;
   else
-    result = tool2curlparts(curl, m->subparts, *mime);
+    result = tool2curlparts(curl, m->subparts, *mime, depth);
   if(result) {
     curl_mime_free(*mime);
     *mime = NULL;
   }
   return result;
+}
+
+CURLcode tool2curlmime(CURL *curl, struct tool_mime *m, curl_mime **mime)
+{
+  return tool2curlmime_depth(curl, m, mime, 0);
 }
 
 /*
