@@ -175,11 +175,19 @@ static struct tool_mime *tool_mime_new_filedata(struct tool_mime *parent,
 
 void tool_mime_free(struct tool_mime *mime)
 {
-  if(mime) {
-    if(mime->subparts)
-      tool_mime_free(mime->subparts);
-    if(mime->prev)
-      tool_mime_free(mime->prev);
+  struct tool_mime *parent = mime ? mime->parent : NULL;
+
+  while(mime) {
+    struct tool_mime *next;
+    if(mime->subparts) {
+      next = mime->subparts;
+      mime->subparts = NULL;
+      mime = next;
+      continue;
+    }
+    next = mime->prev ? mime->prev : mime->parent;
+    if(next == parent)
+      next = NULL;
     curlx_safefree(mime->name);
     curlx_safefree(mime->filename);
     curlx_safefree(mime->type);
@@ -187,6 +195,7 @@ void tool_mime_free(struct tool_mime *mime)
     curlx_safefree(mime->data);
     curl_slist_free_all(mime->headers);
     curlx_free(mime);
+    mime = next;
   }
 }
 
