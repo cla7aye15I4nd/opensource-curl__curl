@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+--version
+</keywords>
+</info>
+<client>
+<features>
+Debug
+</features>
+<setenv>
+CURL_SIGPIPE_DEBUG=1
+</setenv>
+<name>
+Read the debug SIGPIPE setting on startup
+</name>
+<command>
+--version
+</command>
+</client>
+</testcase>
