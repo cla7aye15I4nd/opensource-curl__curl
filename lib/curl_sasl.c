@@ -73,10 +73,11 @@ static const struct {
  *
  * ptr    [in]     - The mechanism string.
  * maxlen [in]     - Maximum mechanism string length.
- * len    [out]    - If not NULL, effective name length.
+ * len    [out]    - If not NULL, effective name length, or 0 on mismatch.
  *
  * Returns the SASL mechanism token or 0 if no match.
  */
+/* @unittest 4048 */
 unsigned short Curl_sasl_decode_mech(const char *ptr, size_t maxlen,
                                      size_t *len)
 {
@@ -98,6 +99,8 @@ unsigned short Curl_sasl_decode_mech(const char *ptr, size_t maxlen,
     }
   }
 
+  if(len)
+    *len = 0;
   return 0;
 }
 
