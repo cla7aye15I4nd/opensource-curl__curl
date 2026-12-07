@@ -287,29 +287,28 @@ static size_t save_etag(const char *etag_h, const char *endp,
   return 0; /* ok */
 }
 
-static bool set_filename(struct OutStruct *outs,
-                         struct per_transfer *per, char *filename)
+UNITTEST bool set_filename(struct OutStruct *outs,
+                           struct per_transfer *per, char *filename)
 {
   if(outs->stream) {
     /* indication of problem, get out! */
     curlx_free(filename);
     return FALSE;
   }
-  if(outs->alloc_filename)
-    curlx_safefree(outs->filename);
-
   if(per->config->output_dir) {
     char *f = curl_maprintf("%s/%s", per->config->output_dir, filename);
     curlx_free(filename);
     if(!f)
       return FALSE;
-    outs->filename = curlx_strdup(f);
+    filename = curlx_strdup(f);
     curl_free(f);
-    if(!outs->filename)
+    if(!filename)
       return FALSE;
   }
-  else
-    outs->filename = filename;
+  if(outs->alloc_filename)
+    curlx_free(outs->filename);
+  outs->filename = filename;
+  outs->alloc_filename = TRUE;
   return TRUE;
 }
 
