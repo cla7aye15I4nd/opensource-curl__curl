@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+FILE
+--parallel
+</keywords>
+</info>
+<client>
+<server>
+file
+</server>
+<name>
+Stop parallel scheduling after a later transfer cannot be configured
+</name>
+<file name="%LOGDIR/in%TESTNUMBER">
+ok
+</file>
+<command option="no-output,no-include">
+--parallel --parallel-max 2 -o %LOGDIR/out1-%TESTNUMBER file://%FILE_PWD/%LOGDIR/in%TESTNUMBER -o %LOGDIR/out2-%TESTNUMBER file://%FILE_PWD/%LOGDIR/in%TESTNUMBER -o %LOGDIR/out3-%TESTNUMBER file://%FILE_PWD/%LOGDIR/in%TESTNUMBER --next -C 1 -o %LOGDIR/in%TESTNUMBER/impossible file://%FILE_PWD/%LOGDIR/in%TESTNUMBER --next file://%FILE_PWD/%LOGDIR/in%TESTNUMBER
+</command>
+</client>
+<verify>
+<errorcode>
+23
+</errorcode>
+</verify>
+</testcase>
