@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+SFTP
+--quote
+</keywords>
+</info>
+
+<reply>
+<data>
+Test data
+for ssh test
+</data>
+</reply>
+
+<client>
+<features>
+libssh2
+</features>
+<server>
+sftp
+</server>
+<name>
+SFTP chown and chgrp with unsigned 32-bit IDs
+</name>
+# 4294967295 is the largest SFTP ID. It is (uid_t)-1 and (gid_t)-1 to the
+# server, which chown() treats as "leave unchanged", so this succeeds
+# without privileges.
+<command>
+-Q "chown 4294967295 %SFTP_PWD/%LOGDIR/file%TESTNUMBER.txt" -Q "chgrp 4294967295 %SFTP_PWD/%LOGDIR/file%TESTNUMBER.txt" --key %LOGDIR/server/curl_client_key --pubkey %LOGDIR/server/curl_client_key.pub -u %USER: sftp://%HOSTIP:%SSHPORT%SFTP_PWD/%LOGDIR/file%TESTNUMBER.txt --insecure
+</command>
+<file name="%LOGDIR/file%TESTNUMBER.txt">
+Test data
+for ssh test
+</file>
+</client>
+
+<verify>
+<errorcode>
+0
+</errorcode>
+</verify>
+</testcase>
