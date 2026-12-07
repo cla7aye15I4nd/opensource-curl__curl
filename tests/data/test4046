@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+MIME
+--skip-existing
+--continue-at
+</keywords>
+</info>
+<client>
+<features>
+Mime
+</features>
+<name>
+Close a skipped output when transfer setup fails
+</name>
+<file name="%LOGDIR/out%TESTNUMBER">
+keep this file
+</file>
+<command option="no-output,no-include">
+--skip-existing -C 1 -o %LOGDIR/out%TESTNUMBER -F x=y http://127.0.0.1/%TESTNUMBER
+</command>
+</client>
+<verify>
+<errorcode>
+43
+</errorcode>
+<file name="%LOGDIR/out%TESTNUMBER">
+keep this file
+</file>
+</verify>
+</testcase>

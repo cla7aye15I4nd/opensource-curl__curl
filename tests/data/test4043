@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+MIME
+FILE
+--form
+</keywords>
+</info>
+<client>
+<features>
+Mime
+</features>
+<server>
+file
+</server>
+<name>
+Reject and free a deeply nested MIME tree
+</name>
+<file name="%LOGDIR/form%TESTNUMBER.cfg">
+%repeat[150000 x form = "=("%0a]%
+form = "x=y"
+%repeat[150000 x form = "=)"%0a]%
+</file>
+<file1 name="%LOGDIR/in%TESTNUMBER">
+ok
+</file1>
+<command option="no-output,no-include">
+-K %LOGDIR/form%TESTNUMBER.cfg file://%FILE_PWD/%LOGDIR/in%TESTNUMBER
+</command>
+</client>
+<verify>
+<limits>
+Allocations: 2000000
+Maximum allocated: 100000000
+</limits>
+<errorcode>
+100
+</errorcode>
+</verify>
+</testcase>

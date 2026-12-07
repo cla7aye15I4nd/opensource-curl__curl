@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+MIME
+FILE
+--libcurl
+</keywords>
+</info>
+<reply>
+<data>
+ok
+</data>
+</reply>
+<client>
+<features>
+Mime
+--libcurl
+</features>
+<server>
+file
+</server>
+<name>
+Generate libcurl source for a wide MIME tree
+</name>
+<file name="%LOGDIR/form%TESTNUMBER.cfg">
+%repeat[100000 x form = "x=y"%0a]%
+</file>
+<file1 name="%LOGDIR/in%TESTNUMBER">
+ok
+</file1>
+<command option="no-include">
+-K %LOGDIR/form%TESTNUMBER.cfg --libcurl %LOGDIR/source%TESTNUMBER.c file://%FILE_PWD/%LOGDIR/in%TESTNUMBER
+</command>
+</client>
+<verify>
+<limits>
+Allocations: 4000000
+Maximum allocated: 250000000
+</limits>
+</verify>
+</testcase>
