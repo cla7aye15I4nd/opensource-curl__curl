@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+HTTP
+HTTP GET
+HTTP/2
+HTTP Negotiate auth
+</keywords>
+</info>
+
+<reply>
+<data crlf="headers" nocheck="yes">
+HTTP/1.1 200 OK
+Content-Length: 0
+
+</data>
+</reply>
+
+<client>
+<features>
+h2c
+nghttpx
+GSS-API
+</features>
+<server>
+http/2
+</server>
+<name>
+HTTP/2 Negotiate avoids an active connection with unbound credentials
+</name>
+<command option="no-include">
+-Z --http2-prior-knowledge --negotiate -u first:one -H "Authorization:" http://%HOSTIP:%HTTP2PORT/%TESTNUMBER --next --http2-prior-knowledge --negotiate -u second:two -w "connections=%{num_connects}\n" http://%HOSTIP:%HTTP2PORT/%TESTNUMBER
+</command>
+</client>
+
+<verify>
+<stdout>
+connections=1
+</stdout>
+</verify>
+</testcase>

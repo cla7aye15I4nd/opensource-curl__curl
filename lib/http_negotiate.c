@@ -94,6 +94,12 @@ CURLcode Curl_input_negotiate(struct Curl_easy *data, struct connectdata *conn,
     creds = data->state.creds;
     host = data->state.origin->hostname;
     state = conn->http_negotiate_state;
+    /* A multiplexed stream may have been attached before the connection
+       became bound to another stream's credentials. */
+    if(conn->creds_origin &&
+       (!Curl_peer_equal(conn->creds_origin, data->state.origin) ||
+        !Curl_creds_same(conn->creds, creds)))
+      return CURLE_LOGIN_DENIED;
   }
 
   neg_ctx = Curl_auth_nego_get(conn, proxy);
@@ -153,16 +159,7 @@ CURLcode Curl_input_negotiate(struct Curl_easy *data, struct connectdata *conn,
 
   if(!result && !proxy) {
     /* Start it up. From this time onwards, the connection is tied
-     * tp the credentials used. */
-    if(conn->creds_origin &&
-       !Curl_peer_equal(conn->creds_origin, data->state.origin)) {
-      DEBUGASSERT(0); /* should not happen. */
-      return CURLE_FAILED_INIT;
-    }
-    if(conn->creds && !Curl_creds_same(creds, conn->creds)) {
-      DEBUGASSERT(0); /* should not happen. */
-      return CURLE_FAILED_INIT;
-    }
+     * to the credentials used. */
     Curl_peer_link(&conn->creds_origin, data->state.origin);
     Curl_creds_link(&conn->creds, creds);
   }

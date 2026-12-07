@@ -959,6 +959,9 @@ static bool url_match_auth_nego(struct connectdata *conn,
       return FALSE;
   }
   else if(m->want_nego_http) {
+    /* Starting Negotiate binds the connection to this transfer. */
+    if(!conn->creds_origin && CONN_INUSE(conn))
+      return FALSE;
     /* Transfer wants Negotiate, connection is not using it.
      * Do not reuse when connection credentials state is bound to an origin
      * and it or creds differ. */
