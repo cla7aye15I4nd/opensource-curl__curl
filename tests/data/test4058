@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+unittest
+OpenSSL
+</keywords>
+</info>
+
+<client>
+<features>
+unittest
+OpenSSL
+TrackMemory
+!torture
+</features>
+<name>
+Release OpenSSL engine references when enumeration runs out of memory
+</name>
+</client>
+</testcase>

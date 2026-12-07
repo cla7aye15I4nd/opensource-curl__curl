@@ -1732,6 +1732,7 @@ static struct curl_slist *ossl_engines_list(struct Curl_easy *data)
   for(e = ENGINE_get_first(); e; e = ENGINE_get_next(e)) {
     beg = curl_slist_append(list, ENGINE_get_id(e));
     if(!beg) {
+      ENGINE_free(e);
       curl_slist_free_all(list);
       return NULL;
     }
