@@ -411,14 +411,9 @@ static CURLcode libcurl_generate_mime_part(CURL *curl,
   const char *filename = part->filename;
   char *escaped;
 
-  /* Parts are linked in reverse order. */
-  if(part->prev)
-    result = libcurl_generate_mime_part(curl, config, part->prev, mimeno);
-
   /* Create the part. */
-  if(!result)
-    result = easysrc_addf(&easysrc_code, "part%d = curl_mime_addpart(mime%d);",
-                          mimeno, mimeno);
+  result = easysrc_addf(&easysrc_code, "part%d = curl_mime_addpart(mime%d);",
+                        mimeno, mimeno);
   if(result)
     return result;
 
@@ -559,9 +554,30 @@ static CURLcode libcurl_generate_mime(CURL *curl,
 
   if(toolmime->subparts && !result) {
     result = easysrc_addf(&easysrc_decl, "curl_mimepart *part%d;", *mimeno);
-    if(!result)
-      result = libcurl_generate_mime_part(curl, config,
-                                          toolmime->subparts, *mimeno);
+    if(!result) {
+      struct tool_mime *curr;
+      struct tool_mime **nodes;
+      size_t count = 0;
+      size_t i;
+
+      for(curr = toolmime->subparts; curr; curr = curr->prev)
+        count++;
+      nodes = curlx_malloc(sizeof(struct tool_mime *) * count);
+      if(!nodes)
+        result = CURLE_OUT_OF_MEMORY;
+      else {
+        /* Parts are linked in reverse order. */
+        curr = toolmime->subparts;
+        for(i = count; i > 0; i--) {
+          nodes[i - 1] = curr;
+          curr = curr->prev;
+        }
+        for(i = 0; i < count && !result; i++)
+          result = libcurl_generate_mime_part(curl, config,
+                                              nodes[i], *mimeno);
+        curlx_free(nodes);
+      }
+    }
   }
 
   return result;
