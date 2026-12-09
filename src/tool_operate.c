@@ -1547,7 +1547,7 @@ static CURLcode create_single(struct OperationConfig *config,
     /* explicitly passed to stdout means okaying binary gunk */
     config->terminal_binary_ok = (per->outfile && !strcmp(per->outfile, "-"));
 
-    setup_header_cb(config, &per->hdrcbdata, u, outs, heads, &etag_first);
+    setup_header_cb(config, &per->hdrcbdata, u, outs, heads, &per->etag_save);
 
     result = config2setopts(config, per, curl, share);
     if(result)
