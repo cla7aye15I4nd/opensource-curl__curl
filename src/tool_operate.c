@@ -1186,6 +1186,10 @@ static CURLcode setup_outfile(struct OperationConfig *config,
       notef("skips transfer, \"%s\" exists locally", per->outfile);
       per->skip = TRUE;
       *skipped = TRUE;
+      /* the transfer is not performed, so do not open the output for
+         resume: post_per_transfer() skips the close for skipped
+         transfers and the stream would leak */
+      return CURLE_OK;
     }
   }
 
@@ -1547,7 +1551,7 @@ static CURLcode create_single(struct OperationConfig *config,
     /* explicitly passed to stdout means okaying binary gunk */
     config->terminal_binary_ok = (per->outfile && !strcmp(per->outfile, "-"));
 
-    setup_header_cb(config, &per->hdrcbdata, u, outs, heads, &etag_first);
+    setup_header_cb(config, &per->hdrcbdata, u, outs, heads, &per->etag_save);
 
     result = config2setopts(config, per, curl, share);
     if(result)

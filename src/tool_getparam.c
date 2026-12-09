@@ -1266,6 +1266,9 @@ static ParameterError parse_ech(struct OperationConfig *config,
         curlx_free(tmpcfg);
         if(!tmp)
           return PARAM_NO_MEM;
+        /* release a previous --ech ecl: value, matching what getstr() does
+           for the non-file variant */
+        curlx_safefree(config->ech_config);
         config->ech_config = curlx_strdup(tmp);
         curl_free(tmp);
         if(!config->ech_config)

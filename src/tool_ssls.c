@@ -96,7 +96,7 @@ CURLcode tool_ssls_load(struct OperationConfig *config,
     }
     line = c + 1;
     end = line + strlen(line) - 1;
-    while((end > line) && (*end == '\n' || *end == '\r' || ISBLANK(*line))) {
+    while((end > line) && (*end == '\n' || *end == '\r' || ISBLANK(*end))) {
       *end = '\0';
       --end;
     }
