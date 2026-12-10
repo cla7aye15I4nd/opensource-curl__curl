@@ -666,6 +666,7 @@ static CURLcode getftpresponse(struct Curl_easy *data,
     /* check and reset timeout value every lap */
     timediff_t timeout = Curl_pp_state_timeleft_ms(data, pp);
     timediff_t interval_ms;
+    int ev = 1;
 
     if(timeout <= 0) {
       failf(data, "FTP response timeout");
@@ -690,7 +691,25 @@ static CURLcode getftpresponse(struct Curl_easy *data,
      *
      */
 
-    if(curlx_dyn_len(&pp->recvbuf) && (cache_skip < 2)) {
+    if(Curl_pp_needs_flush(data, pp)) {
+      struct Curl_cfilter *cf =
+        Curl_conn_get_first_cf(conn, &Curl_cft_ftp);
+      struct easy_pollset ps;
+
+      if(!cf || !cf->next)
+        return CURLE_FAILED_INIT;
+      Curl_pollset_init(&ps);
+      result = Curl_pollset_set_out_only(data, &ps, sockfd);
+      if(!result)
+        /* TLS may need to read before it can finish this write. */
+        result = Curl_conn_cf_adjust_pollset(cf->next, data, &ps);
+      if(!result)
+        ev = Curl_pollset_poll(data, &ps, interval_ms);
+      Curl_pollset_cleanup(&ps);
+      if(result)
+        break;
+    }
+    else if(curlx_dyn_len(&pp->recvbuf) && (cache_skip < 2)) {
       /*
        * There is a cache left since before. We then skipping the wait for
        * socket action, unless this is the same cache like the previous round
@@ -699,24 +718,24 @@ static CURLcode getftpresponse(struct Curl_easy *data,
        */
     }
     else if(!Curl_conn_data_pending(data)) {
-      curl_socket_t wsock = Curl_pp_needs_flush(data, pp) ?
-        sockfd : CURL_SOCKET_BAD;
-      int ev = Curl_socket_check(sockfd, wsock, interval_ms);
-      if(ev < 0) {
-        failf(data, "FTP response aborted due to select/poll error: %d",
-              SOCKERRNO);
-        return CURLE_RECV_ERROR;
-      }
-      else if(ev == 0) {
-        result = Curl_pgrsUpdate(data);
-        continue; /* continue in our loop for the timeout duration */
-      }
+      ev = Curl_socket_check(sockfd, CURL_SOCKET_BAD, interval_ms);
+    }
+    if(ev < 0) {
+      failf(data, "FTP response aborted due to select/poll error: %d",
+            SOCKERRNO);
+      return CURLE_RECV_ERROR;
+    }
+    else if(ev == 0) {
+      result = Curl_pgrsUpdate(data);
+      continue; /* continue in our loop for the timeout duration */
     }
 
     if(Curl_pp_needs_flush(data, pp)) {
       result = Curl_pp_flushsend(data, pp);
       if(result)
         break;
+      if(Curl_pp_needs_flush(data, pp))
+        continue;
     }
 
     result = ftp_readresp(data, ftpc, pp, ftpcodep, &nread);
@@ -3760,8 +3779,12 @@ static CURLcode ftp_done(struct Curl_easy *data, CURLcode status,
   ftpc->dont_check = FALSE;
 
   /* Send any post-transfer QUOTE strings? */
-  if(!status && !result && !premature && data->set.a.postquote)
+  if(!status && !result && !premature && data->set.a.postquote) {
     result = ftp_sendquote(data, ftpc, data->set.a.postquote);
+    if(result && (result != CURLE_QUOTE_ERROR ||
+                  Curl_pp_needs_flush(data, &ftpc->pp)))
+      connclose(data->conn);
+  }
   CURL_TRC_FTP(data, "[%s] done, result=%d", FTP_CSTATE(ftpc), (int)result);
   return result;
 }
