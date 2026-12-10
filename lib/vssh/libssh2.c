@@ -3888,6 +3888,9 @@ static CURLcode sftp_done(struct Curl_easy *data, CURLcode status,
       sshc->nextstate = SSH_SFTP_POSTQUOTE_INIT;
     myssh_to(data, sshc, SSH_SFTP_CLOSE);
   }
+  else if(sshc->sftp_handle)
+    /* Disconnect will close the handle before another transfer can use it. */
+    connclose(conn);
   return ssh_done(data, status);
 }
 
