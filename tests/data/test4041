@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+MIME
+--form
+</keywords>
+</info>
+<client>
+<features>
+Mime
+!torture
+</features>
+<name>
+Free a wide MIME tree after a command line error
+</name>
+<file name="%LOGDIR/form%TESTNUMBER.cfg">
+%repeat[350000 x form = "x=y"%0a]%
+</file>
+<command option="no-output,no-include">
+-K %LOGDIR/form%TESTNUMBER.cfg --no-such-curl-option
+</command>
+</client>
+<verify>
+<limits>
+Allocations: 2000000
+Maximum allocated: 100000000
+</limits>
+<errorcode>
+2
+</errorcode>
+</verify>
+</testcase>

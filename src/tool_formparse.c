@@ -175,18 +175,24 @@ static struct tool_mime *tool_mime_new_filedata(struct tool_mime *parent,
 
 void tool_mime_free(struct tool_mime *mime)
 {
-  if(mime) {
-    if(mime->subparts)
-      tool_mime_free(mime->subparts);
-    if(mime->prev)
-      tool_mime_free(mime->prev);
-    curlx_safefree(mime->name);
-    curlx_safefree(mime->filename);
-    curlx_safefree(mime->type);
-    curlx_safefree(mime->encoder);
-    curlx_safefree(mime->data);
-    curl_slist_free_all(mime->headers);
-    curlx_free(mime);
+  while(mime) {
+    struct tool_mime *sub = mime->subparts;
+    if(sub) {
+      mime->subparts = sub->prev;
+      sub->prev = mime;
+      mime = sub;
+    }
+    else {
+      struct tool_mime *prev = mime->prev;
+      curlx_safefree(mime->name);
+      curlx_safefree(mime->filename);
+      curlx_safefree(mime->type);
+      curlx_safefree(mime->encoder);
+      curlx_safefree(mime->data);
+      curl_slist_free_all(mime->headers);
+      curlx_free(mime);
+      mime = prev;
+    }
   }
 }
 
@@ -248,6 +254,7 @@ static int tool_mime_stdin_seek(void *instream, curl_off_t offset, int whence)
 
 /* Translate an internal mime tree into a libcurl mime tree. */
 
+#define MAX_TOOL_MIME_LEVELS 40 /* matches lib/mime.c MAX_MIME_LEVELS */
 #define MAX_FORMPARTS 100000 /* arbitrarily picked */
 
 static CURLcode tool2curlparts(CURL *curl, struct tool_mime *m,
@@ -851,6 +858,14 @@ int formparse(const char *input,
 
     if(*contp == '(' && !literal_value) {
       /* Starting a multipart. */
+      struct tool_mime *p;
+      size_t depth = 0;
+      for(p = *mimecurrent; p; p = p->parent)
+        depth++;
+      if(depth >= MAX_TOOL_MIME_LEVELS) {
+        warnf("too many nested multipart levels");
+        goto fail;
+      }
       sep = get_param_part('\0', &contp, &data, &type, NULL, NULL, &headers);
       if(sep < 0)
         goto fail;

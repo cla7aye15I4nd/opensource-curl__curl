@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+MIME
+FILE
+--libcurl
+</keywords>
+</info>
+<client>
+<features>
+Mime
+--libcurl
+!torture
+</features>
+<server>
+file
+</server>
+<name>
+Generate libcurl source for a wide MIME tree
+</name>
+<file name="%LOGDIR/form%TESTNUMBER.cfg">
+%repeat[100000 x form = "x=y"%0a]%
+</file>
+<file1 name="%LOGDIR/in%TESTNUMBER">
+ok
+</file1>
+<command option="no-include">
+-K %LOGDIR/form%TESTNUMBER.cfg --libcurl %LOGDIR/source%TESTNUMBER.c file://%FILE_PWD/%LOGDIR/in%TESTNUMBER
+</command>
+</client>
+<verify>
+<limits>
+Allocations: 4000000
+Maximum allocated: 250000000
+</limits>
+<postcheck>
+%PERL -ne '$parts++ if /curl_mime_data\(/; END {exit(($parts || 0) != 100000)}' %LOGDIR/source%TESTNUMBER.c
+</postcheck>
+</verify>
+</testcase>
