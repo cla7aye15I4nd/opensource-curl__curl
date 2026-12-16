@@ -759,7 +759,8 @@ static CURLcode oldap_connect(struct Curl_easy *data, bool *done)
   }
 
 #ifdef USE_SSL
-  if(Curl_conn_is_ssl(conn)) {
+  /* OpenLDAP must use the filter chain for proxy TLS too, not the raw socket. */
+  if(Curl_cfchain_has_tls(&conn->chain)) {
     result = oldap_ssl_connect(data, OLDAP_SSL);
     goto out;
   }

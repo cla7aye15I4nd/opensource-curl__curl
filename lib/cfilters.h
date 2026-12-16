@@ -397,6 +397,9 @@ bool Curl_cfchain_is_ip_connected(struct Curl_cfchain *chain);
 bool Curl_conn_is_ssl(struct connectdata *conn);
 bool Curl_cfchain_is_ssl(struct Curl_cfchain *chain);
 
+/* Determine if any filter in the chain uses TLS, including proxy TLS. */
+bool Curl_cfchain_has_tls(struct Curl_cfchain *chain);
+
 /* Determine if the connection has one or more proxy filters.
  * e.g. is tunneling on its primary chain. */
 bool Curl_conn_is_tunneling(struct connectdata *conn);
