@@ -1257,7 +1257,11 @@ sub FETCH_imap {
             $size += length($_);
         }
 
-        sendcontrol "* $uid FETCH ($how {$size}\r\n";
+        # A sequence set in a request is not a sequence number in the
+        # untagged FETCH response. Report the first message in the set.
+        my ($message) = $uid =~ /^(\d+)/;
+        $message = $uid unless defined $message;
+        sendcontrol "* $message FETCH ($how {$size}\r\n";
 
         for my $d (@data) {
             sendcontrol $d;

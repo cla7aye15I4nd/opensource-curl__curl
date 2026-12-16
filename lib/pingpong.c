@@ -318,8 +318,33 @@ CURLcode Curl_pp_readresp(struct Curl_easy *data,
     }
 
     do {
-      const char *line = curlx_dyn_ptr(&pp->recvbuf);
-      const char *nl = memchr(line, '\n', curlx_dyn_len(&pp->recvbuf));
+      const char *line;
+      const char *nl;
+
+      if(pp->literal_bytes) {
+        size_t chunk = curlx_dyn_len(&pp->recvbuf);
+        if((curl_off_t)chunk > pp->literal_bytes)
+          chunk = (size_t)pp->literal_bytes;
+        if(chunk) {
+          /* Literal data is opaque, not response lines (even when it contains
+             newlines or a matching command tag). Keep it in the info output. */
+          Curl_debug(data, CURLINFO_HEADER_IN,
+                     curlx_dyn_ptr(&pp->recvbuf), chunk);
+          result = Curl_client_write(data, CLIENTWRITE_INFO,
+                                     curlx_dyn_ptr(&pp->recvbuf), chunk);
+          if(result)
+            return result;
+          pp->literal_bytes -= (curl_off_t)chunk;
+          curlx_dyn_tail(&pp->recvbuf, curlx_dyn_len(&pp->recvbuf) - chunk);
+        }
+        if(!curlx_dyn_len(&pp->recvbuf)) {
+          pp->overflow = 0;
+          break;
+        }
+      }
+
+      line = curlx_dyn_ptr(&pp->recvbuf);
+      nl = memchr(line, '\n', curlx_dyn_len(&pp->recvbuf));
       if(nl) {
         /* a newline is CRLF in pp-talk, so the CR is ignored as
            the line is not really terminated until the LF comes */

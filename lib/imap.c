@@ -289,6 +289,9 @@ static bool imap_matchresp(const char *line, size_t len, const char *cmd)
   return FALSE;
 }
 
+/* Detect custom multi-message FETCH commands used for listings. */
+static bool is_custom_fetch_listing(struct IMAP *imap);
+
 /***********************************************************************
  *
  * imap_endofresp()
@@ -308,6 +311,29 @@ static bool imap_endofresp(struct Curl_easy *data, struct connectdata *conn,
   DEBUGASSERT(imap);
   if(!imapc || !imap)
     return FALSE;
+
+  if(imapc->state == IMAP_LIST && is_custom_fetch_listing(imap) &&
+     ((len >= 2 && !memcmp(line, "* ", 2) &&
+       imap_matchresp(line, len, "FETCH")) ||
+      (len && (line[0] == ' ' || line[0] == ')')))) {
+    /* A listing may include a FETCH literal, including on a continuation
+       line after an earlier literal. Do not parse its contents as responses. */
+    const char *ptr = imap_find_literal(line, len);
+    if(ptr) {
+      curl_off_t size;
+      const char *end = line + len;
+      ptr++;
+      if(end - ptr < 4 ||
+         curlx_str_number(&ptr, &size, CURL_OFF_T_MAX) ||
+         curlx_str_single(&ptr, '}') || end - ptr != 2 ||
+         ptr[0] != '\r' || ptr[1] != '\n') {
+        failf(data, "Invalid FETCH literal size");
+        *resp = -1;
+        return TRUE;
+      }
+      imapc->pp.literal_bytes = size;
+    }
+  }
 
   /* Do we have a tagged command response? */
   id = imapc->resptag;
