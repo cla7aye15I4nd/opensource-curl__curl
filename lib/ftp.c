@@ -2795,10 +2795,15 @@ static CURLcode ftp_state_get_resp(struct Curl_easy *data,
       size_t len = ftpc->pp.nfinal;
       if(len >= 7) { /* "1 bytes" is 7 characters */
         size_t i;
+        const char *buf = curlx_dyn_ptr(&ftpc->pp.recvbuf);
         for(i = 0; i < len - 7; i++) {
           curl_off_t what;
-          const char *buf = curlx_dyn_ptr(&ftpc->pp.recvbuf);
-          const char *c = &buf[i];
+          const char *c;
+          /* Parse each digit run only once, even if it does not end in
+             " bytes". Repeatedly parsing suffixes would be quadratic. */
+          if(i && ISDIGIT(buf[i - 1]))
+            continue;
+          c = &buf[i];
           if(!curlx_str_number(&c, &what, CURL_OFF_T_MAX) &&
              !curlx_str_single(&c, ' ') &&
              !strncmp(c, "bytes", 5)) {
