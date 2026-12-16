@@ -53,7 +53,8 @@ By default, **wcurl** does:
 ## * Automatically choose a filename as output;
 
 ## * Avoid overwriting files
-    if the installed curl's version is \>= 7.83.0 (--no-clobber);
+    using --no-clobber with curl \>= 7.83.0; with older curl, refuse to download
+    if the output already exists or multiple URLs would use the same name;
 
 ## * Perform retries;
 
