@@ -339,42 +339,28 @@ ParameterError parseconfig(const char *filename, int max_recursive,
 
 static bool get_line(FILE *input, struct dynbuf *buf, bool *error)
 {
-  CURLcode result;
-  char buffer[128];
+  int c;
   curlx_dyn_reset(buf);
-  while(1) {
-    const char *b = fgets(buffer, sizeof(buffer), input);
-
-    if(b) {
-      size_t rlen = strlen(b);
-
-      if(!rlen)
-        break;
-
-      result = curlx_dyn_addn(buf, b, rlen);
-      if(result) {
-        /* too long line or out of memory */
-        *error = TRUE;
-        return FALSE; /* error */
-      }
-
-      else if(b[rlen - 1] == '\n') {
-        /* end of the line, drop the newline */
-        size_t len = curlx_dyn_len(buf);
-        if(len)
-          curlx_dyn_setlen(buf, len - 1);
-        return TRUE; /* all good */
-      }
-
-      else if(feof(input))
-        return TRUE; /* all good */
+  while((c = fgetc(input)) != EOF) {
+    char ch = (char)c;
+    if(!ch) {
+      /* A NUL must not hide the rest of a line or subsequent directives. */
+      *error = TRUE;
+      return FALSE;
     }
-    else if(curlx_dyn_len(buf))
-      return TRUE; /* all good */
-    else
-      break;
+    if(ch == '\n')
+      return TRUE;
+    if(curlx_dyn_addn(buf, &ch, 1)) {
+      /* too long line or out of memory */
+      *error = TRUE;
+      return FALSE;
+    }
   }
-  return FALSE;
+  if(ferror(input)) {
+    *error = TRUE;
+    return FALSE;
+  }
+  return curlx_dyn_len(buf) != 0;
 }
 
 /*
