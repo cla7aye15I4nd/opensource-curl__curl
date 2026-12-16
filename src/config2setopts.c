@@ -319,12 +319,21 @@ static CURLcode ssl_ca_setopts(struct OperationConfig *config, CURL *curl)
 {
   CURLcode result = CURLE_OK;
 
-  if(config->cacert)
+  if(config->cacert) {
     MY_SETOPT_STR(curl, CURLOPT_CAINFO, config->cacert);
-  if(config->proxy_cacert)
+    if(result)
+      return result;
+  }
+  if(config->proxy_cacert) {
     MY_SETOPT_STR(curl, CURLOPT_PROXY_CAINFO, config->proxy_cacert);
-  if(config->capath)
+    if(result)
+      return result;
+  }
+  if(config->capath) {
     MY_SETOPT_STR(curl, CURLOPT_CAPATH, config->capath);
+    if(result)
+      return result;
+  }
 
   /* For the time being if --proxy-capath is not set then we use the
      --capath value for it, if any. See #1257 */
@@ -332,6 +341,8 @@ static CURLcode ssl_ca_setopts(struct OperationConfig *config, CURL *curl)
     MY_SETOPT_STR(curl, CURLOPT_PROXY_CAPATH,
                   (config->proxy_capath ? config->proxy_capath :
                    config->capath));
+    if(config->proxy_capath && result)
+      return result;
     if((result == CURLE_NOT_BUILT_IN) || (result == CURLE_UNKNOWN_OPTION)) {
       warnf("ignoring %s, not supported by libcurl with %s",
             "setting the CA path for the proxy",
@@ -437,11 +448,17 @@ static CURLcode ssl_setopts(struct OperationConfig *config, CURL *curl)
     my_setopt_long(curl, CURLOPT_PROXY_SSL_VERIFYHOST, 0);
   }
 
-  if(config->verifystatus)
-    my_setopt_long(curl, CURLOPT_SSL_VERIFYSTATUS, 1);
+  if(config->verifystatus) {
+    result = my_setopt_long(curl, CURLOPT_SSL_VERIFYSTATUS, 1);
+    if(result)
+      return result;
+  }
 
-  if(config->doh_verifystatus)
-    my_setopt_long(curl, CURLOPT_DOH_SSL_VERIFYSTATUS, 1);
+  if(config->doh_verifystatus) {
+    result = my_setopt_long(curl, CURLOPT_DOH_SSL_VERIFYSTATUS, 1);
+    if(result)
+      return result;
+  }
 
   my_setopt_SSLVERSION(curl, CURLOPT_SSLVERSION,
                        tlsversion(config->ssl_version,
@@ -1045,7 +1062,7 @@ static CURLcode protocol_setopts(struct OperationConfig *config,
   result = http_setopts(config, curl, use_proto);
   if(!result)
     result = ftp_setopts(config, curl, use_proto);
-  if(result)
+  if(setopt_bad(result))
     return result;
 
   result = ssh_setopts(config, curl);
@@ -1054,9 +1071,10 @@ static CURLcode protocol_setopts(struct OperationConfig *config,
 
   if(feature_ssl) {
     result = ssl_ca_setopts(config, curl);
-    if(!result)
-      result = ssl_setopts(config, curl);
-    if(setopt_bad(result))
+    if(result)
+      return result;
+    result = ssl_setopts(config, curl);
+    if(result)
       return result;
 #ifdef DEBUGBUILD
     if(!per->urlnum) {
@@ -1067,7 +1085,7 @@ static CURLcode protocol_setopts(struct OperationConfig *config,
 #endif
   }
 
-  return result;
+  return CURLE_OK;
 }
 
 static CURLcode dns_and_network_setopts(struct OperationConfig *config,
@@ -1147,10 +1165,16 @@ static CURLcode misc_setopts(struct OperationConfig *config, CURL *curl)
   if(config->gssapi_delegation)
     my_setopt_long(curl, CURLOPT_GSSAPI_DELEGATION, config->gssapi_delegation);
 
-  if(config->proto_present)
+  if(config->proto_present) {
     MY_SETOPT_STR(curl, CURLOPT_PROTOCOLS_STR, config->proto_str);
-  if(config->proto_redir_present)
+    if(result)
+      return result;
+  }
+  if(config->proto_redir_present) {
     MY_SETOPT_STR(curl, CURLOPT_REDIR_PROTOCOLS_STR, config->proto_redir_str);
+    if(result)
+      return result;
+  }
 
   if(config->gssapi_delegation)
     my_setopt_long(curl, CURLOPT_GSSAPI_DELEGATION, config->gssapi_delegation);
@@ -1242,8 +1266,11 @@ CURLcode config2setopts(struct OperationConfig *config,
   result = credentials_and_headers_setopts(config, curl);
   if(!setopt_bad(result))
     result = transfer_setopts(config, per, curl);
-  if(!setopt_bad(result))
+  if(!setopt_bad(result)) {
     result = protocol_setopts(config, per, curl, use_proto);
+    if(result)
+      return result;
+  }
   if(!setopt_bad(result))
     result = dns_and_network_setopts(config, per, curl);
   if(!setopt_bad(result))
