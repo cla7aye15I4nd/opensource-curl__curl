@@ -263,6 +263,28 @@ exec_curl()
         error "Using '--output' with multiple URLs requires curl >= 7.83.0 ('--no-clobber')."
     fi
 
+    # Older curl cannot use --no-clobber. Check all destinations before
+    # starting any transfers, including duplicate names from different URLs.
+    # A dangling symlink must also count as an existing destination.
+    if [ -z "${CURL_NO_CLOBBER}" ] && [ "${DRY_RUN}" = "false" ]; then
+        set --
+        for url in ${URLS}; do
+            if [ "${HAS_USER_SET_OUTPUT}" = "false" ]; then
+                OUTPUT_PATH="$(get_url_filename "${url}")"
+                [ -z "${OUTPUT_PATH}" ] && OUTPUT_PATH=index.html
+            fi
+            if [ -e "${OUTPUT_PATH}" ] || [ -L "${OUTPUT_PATH}" ]; then
+                error "Output '${OUTPUT_PATH}' already exists; refusing to overwrite with this curl version."
+            fi
+            for previous_output in "$@"; do
+                if [ "${OUTPUT_PATH}" = "${previous_output}" ]; then
+                    error "Multiple URLs would write to '${OUTPUT_PATH}' with this curl version."
+                fi
+            done
+            set -- "$@" "${OUTPUT_PATH}"
+        done
+    fi
+
     # Start assembling the command.
     #
     # We use 'set --' here (again) because (a) we do not have arrays on
