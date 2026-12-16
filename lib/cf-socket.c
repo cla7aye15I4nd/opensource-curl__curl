@@ -1298,17 +1298,25 @@ static CURLcode cf_socket_bind_local_sa(struct Curl_cfilter *cf,
    * converted to an IP address and would fail Curl_if2ip. Try to
    * use it straight away.
    */
-  if(iface &&
-      setsockopt(ctx->sock, SOL_SOCKET, SO_BINDTODEVICE,
-                iface, (curl_socklen_t)strlen(iface) + 1) == 0 &&
-      /* This is often "errno 1, error: Operation not permitted" if you are
-      * not running as root or another suitable privileged user. If it
-      * succeeds it means the parameter was a valid interface and not an IP
-      * address. Return immediately.
-      */
-      !host_in) {
-    infof(data, "socket successfully bound to interface '%s'", iface);
-    result = CURLE_OK;
+  if(iface) {
+    if(setsockopt(ctx->sock, SOL_SOCKET, SO_BINDTODEVICE,
+                  iface, (curl_socklen_t)strlen(iface) + 1) == 0) {
+      if(!host_in) {
+        infof(data, "socket successfully bound to interface '%s'", iface);
+        result = CURLE_OK;
+        goto out;
+      }
+    }
+    else if(iface_in) {
+      /* An explicit interface must not fall back to a source IP bind. */
+      result = cf_socket_bind_local_sa_fail(data, iface, TRUE);
+      goto out;
+    }
+  }
+#else
+  if(iface_in) {
+    failf(data, "Binding to an interface is not supported on this platform");
+    result = CURLE_INTERFACE_FAILED;
     goto out;
   }
 #endif
