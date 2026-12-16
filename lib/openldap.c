@@ -769,6 +769,12 @@ static CURLcode oldap_connect(struct Curl_easy *data, bool *done)
     if(!result || data->set.use_ssl != CURLUSESSL_TRY)
       goto out;
   }
+#else
+  /* Never bind in cleartext when TLS is required but unavailable. */
+  if(Curl_conn_is_ssl(conn) || data->set.use_ssl > CURLUSESSL_TRY) {
+    result = CURLE_USE_SSL_FAILED;
+    goto out;
+  }
 #endif
 
   if(li->sasl.prefmech != SASL_AUTH_NONE) {
