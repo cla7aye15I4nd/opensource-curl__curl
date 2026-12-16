@@ -585,10 +585,6 @@ static CURLproxycode socks5_req0_init(struct Curl_cfilter *cf,
   if(auth & ~(CURLAUTH_BASIC | CURLAUTH_GSSAPI))
     infof(data, "warning: unsupported value passed to "
           "CURLOPT_SOCKS5_AUTH: %u", auth);
-  if(!(auth & CURLAUTH_BASIC))
-    /* disable username/password auth */
-    Curl_creds_unlink(&sx->creds);
-
   if(CF_IS_PRIMARY(cf))
     /* the reuse of this connection depends on how this negotiation ends */
     CF_CONN(cf)->bits.socks5_authenticated = FALSE;
@@ -605,7 +601,8 @@ static CURLproxycode socks5_req0_init(struct Curl_cfilter *cf,
     req[1 + nauths] = 1; /* GSS-API */
   }
 #endif
-  if(sx->creds) {
+  /* Keep credentials for the GSSAPI service even when BASIC is disabled. */
+  if((auth & CURLAUTH_BASIC) && sx->creds) {
     ++nauths;
     req[1 + nauths] = 2; /* username/password */
   }
