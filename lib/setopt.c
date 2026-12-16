@@ -2521,6 +2521,9 @@ static CURLcode setopt_cptr_misc(struct Curl_easy *data, CURLoption option,
       break;
     if(ptr)
       return Curl_altsvc_load(data->asi, ptr);
+    /* Unlike a reset, explicitly disabling the file must also discard the
+       saved filename so cleanup cannot write to it. */
+    curlx_safefree(data->asi->filename);
     break;
 #endif /* !CURL_DISABLE_ALTSVC */
   case CURLOPT_ECH:

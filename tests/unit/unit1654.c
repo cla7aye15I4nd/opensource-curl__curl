@@ -335,6 +335,71 @@ static CURLcode test_unit1654(const char *arg)
     curl_easy_cleanup(dup);
   }
 
+  /* Explicitly clearing the filename must not write it on cleanup. */
+  {
+    char disabledname[256];
+    char line[32];
+    FILE *fp;
+
+    curl_msnprintf(disabledname, sizeof(disabledname), "%s-disabled", arg);
+    fp = curlx_fopen(disabledname, FOPEN_WRITETEXT);
+    fail_if(!fp, "could not create alt-svc sentinel");
+    if(!fp)
+      goto fail;
+    fputs("keep me\n", fp);
+    curlx_fclose(fp);
+
+    result = curl_easy_setopt(curl, CURLOPT_ALTSVC_CTRL, CURLALTSVC_H1);
+    fail_if(result, "could not clear read-only alt-svc flag");
+    if(result)
+      goto fail;
+    result = curl_easy_setopt(curl, CURLOPT_ALTSVC, disabledname);
+    fail_if(result, "could not set alt-svc filename");
+    if(result)
+      goto fail;
+    result = curl_easy_setopt(curl, CURLOPT_ALTSVC, NULL);
+    fail_if(result, "could not clear alt-svc filename");
+    if(result)
+      goto fail;
+    fail_unless(!((struct Curl_easy *)curl)->asi->filename,
+                "alt-svc filename retained after NULL");
+    curl_easy_cleanup(curl);
+    curl = NULL;
+    fp = curlx_fopen(disabledname, FOPEN_READTEXT);
+    fail_if(!fp, "alt-svc sentinel disappeared");
+    if(!fp)
+      goto fail;
+    fail_unless(fgets(line, sizeof(line), fp) &&
+                !strcmp(line, "keep me\n") && fgetc(fp) == EOF,
+                "cleanup overwrote disabled alt-svc file");
+    curlx_fclose(fp);
+    unlink(disabledname);
+  }
+
+  /* Reset still saves to the filename retained by the cache. */
+  curl = curl_easy_init();
+  fail_if(!curl, "curl_easy_init failed");
+  if(!curl)
+    goto fail;
+  curl_msnprintf(outname, sizeof(outname), "%s-reset", arg);
+  unlink(outname);
+  result = curl_easy_setopt(curl, CURLOPT_ALTSVC, outname);
+  fail_if(result, "could not set alt-svc filename for reset");
+  if(result)
+    goto fail;
+  curl_easy_reset(curl);
+  curl_easy_cleanup(curl);
+  curl = NULL;
+  {
+    FILE *fp = curlx_fopen(outname, FOPEN_READTEXT);
+    fail_if(!fp, "reset did not save alt-svc file");
+    if(fp) {
+      fail_unless(fgetc(fp) == '#', "reset saved invalid alt-svc file");
+      curlx_fclose(fp);
+    }
+    unlink(outname);
+  }
+
 fail:
   curl_easy_cleanup(curl);
   Curl_altsvc_cleanup(&asi);
