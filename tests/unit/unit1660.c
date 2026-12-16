@@ -171,6 +171,13 @@ static CURLcode test_unit1660(const char *arg)
   result = Curl_hsts_parse(h, "long.example", "max-age=0");
   fail_if(result, "failed to remove HSTS test entry");
 
+  /* An overlong origin must not become a cache entry. */
+  result = Curl_hsts_parse(h, longhost, "max-age=60");
+  fail_unless(result == CURLE_BAD_FUNCTION_ARGUMENT,
+              "accepted overlong HSTS origin");
+  e = hsts_check(h, longhost, strlen(longhost), FALSE);
+  fail_if(e, "cached overlong HSTS origin");
+
   /* Verify that copying HSTS entries merges duplicate hosts. */
   {
     struct hsts *src = Curl_hsts_init();

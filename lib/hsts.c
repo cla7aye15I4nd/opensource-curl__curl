@@ -244,6 +244,9 @@ CURLcode Curl_hsts_parse(struct hsts *h, const char *hostname,
   time_t now = time(NULL);
   size_t hlen = strlen(hostname);
 
+  if(hlen > MAX_HSTS_HOSTLEN)
+    return CURLE_BAD_FUNCTION_ARGUMENT;
+
   if(Curl_is_ipaddr(hostname))
     /* "explicit IP address identification of all forms is excluded."
        / RFC 6797 */
