@@ -581,6 +581,16 @@ bool Curl_cfchain_is_ssl(struct Curl_cfchain *chain)
   return cf_is_ssl(chain->cf);
 }
 
+bool Curl_cfchain_has_tls(struct Curl_cfchain *chain)
+{
+  struct Curl_cfilter *cf;
+  for(cf = chain->cf; cf; cf = cf->next) {
+    if(cf->cft->flags & CF_TYPE_SSL)
+      return TRUE;
+  }
+  return FALSE;
+}
+
 bool Curl_conn_is_ssl(struct connectdata *conn)
 {
   return conn ? Curl_cfchain_is_ssl(&conn->chain) : FALSE;

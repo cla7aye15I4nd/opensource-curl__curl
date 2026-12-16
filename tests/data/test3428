@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+LDAP
+HTTPS proxy
+</keywords>
+</info>
+
+<reply>
+<connect crlf="headers">
+HTTP/1.1 200 OK
+Content-Length: 0
+
+</connect>
+<data nocheck="yes">
+dn: cn=admin,dc=example,dc=com
+cn: admin
+</data>
+</reply>
+
+<client>
+<features>
+openldap
+ldap
+SSL
+proxy
+HTTPS-proxy
+</features>
+<server>
+ldap
+https-proxy
+</server>
+<name>
+LDAP simple bind through an HTTPS proxy tunnel
+</name>
+<command>
+--proxy-insecure --proxy-header "Testno: %TESTNUMBER" -x https://%HOSTIP:%HTTPSPROXYPORT -u "cn=admin,dc=example,dc=com:secret" "ldap://ldap.site.thru.https.proxy:%LDAPPORT/dc=example,dc=com??one?(cn=admin)"
+</command>
+</client>
+
+<verify>
+<proxy crlf="headers">
+CONNECT ldap.site.thru.https.proxy:%LDAPPORT HTTP/1.1
+Host: ldap.site.thru.https.proxy:%LDAPPORT
+User-Agent: curl/%VERSION
+Proxy-Connection: Keep-Alive
+Testno: %TESTNUMBER
+
+</proxy>
+<protocol>
+BIND v3 dn="cn=admin,dc=example,dc=com" auth=simple pass="secret"
+SEARCH base="dc=example,dc=com" scope=one filter="(cn=admin)" attrs=*
+UNBIND
+</protocol>
+<stdout>
+DN: cn=admin,dc=example,dc=com
+	cn: admin
+
+
+</stdout>
+</verify>
+</testcase>
