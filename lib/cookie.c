@@ -1490,9 +1490,11 @@ static int cookie_sort_ct(const void *p1, const void *p2)
   return (c2->creationtime > c1->creationtime) ? 1 : -1;
 }
 
-bool Curl_secure_context(struct Curl_easy *data, const char *host,
-                         const size_t hlen)
+bool Curl_secure_context(struct Curl_easy *data)
 {
+  const char *host = data->state.origin->hostname;
+  const size_t hlen = strlen(host);
+
   return Curl_xfer_is_secure(data) ||
     (!data->info.used_proxy &&
      (((hlen == 9) && curl_strnequal("localhost", host, 9)) ||
@@ -1539,7 +1541,7 @@ CURLcode Curl_cookie_getlist(struct Curl_easy *data,
   Curl_llist_init(list, NULL);
 
   curlx_str_assign(&host, hostp, strlen(hostp));
-  secure = Curl_secure_context(data, hostp, curlx_strlen(&host));
+  secure = Curl_secure_context(data);
   if(!host_is_ipnum(&host))
     myhash = cookiehash(&host);
   else

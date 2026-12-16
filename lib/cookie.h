@@ -121,8 +121,7 @@ struct CookieInfo {
 struct Curl_easy;
 struct connectdata;
 
-bool Curl_secure_context(struct Curl_easy *data, const char *host,
-                         const size_t hlen);
+bool Curl_secure_context(struct Curl_easy *data);
 
 /*
  * Add a cookie to the internal list of cookies. The domain and path arguments

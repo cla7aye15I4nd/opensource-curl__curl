@@ -2200,6 +2200,7 @@ TESTCASES = \
   test3773 \
   test3774 \
   test3903 \
+  test3930 \
   test3980 \
   test3990 \
   test3991 \
