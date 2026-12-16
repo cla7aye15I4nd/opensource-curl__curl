@@ -45,8 +45,11 @@ static CURLcode t3227_setup(void)
   return result;
 }
 
-static void t3227_stop(CURL *easy, curl_mime *mime)
+static void t3227_stop(CURL *easy, curl_mime *mime,
+                       curl_mime *late, curl_mime *candidate)
 {
+  curl_mime_free(candidate);
+  curl_mime_free(late);
   curl_mime_free(mime);
   if(easy)
     curl_easy_cleanup(easy);
@@ -57,7 +60,12 @@ static CURLcode test_unit3227(const char *arg)
 {
   CURL *easy = NULL;
   curl_mime *mime = NULL;
-  curl_mimepart *part;
+  curl_mime *late = NULL;
+  curl_mime *candidate = NULL;
+  curl_mime *current, *sub;
+  curl_mimepart *part, *top, *nested;
+  CURLcode result;
+  int i;
   char buffer;
   char contents[32];
   FILE *file;
@@ -167,7 +175,62 @@ static CURLcode test_unit3227(const char *arg)
                (size_t)-1,
                "premature file EOF must not return success");
 
-  UNITTEST_END(t3227_stop(easy, mime))
+  /* A MIME tree prepared while shallow must not become too deep via a
+     later subparts attachment. Reject the new tree without taking ownership. */
+  late = curl_mime_init(easy);
+  abort_unless(late, "curl_mime_init()");
+  current = late;
+  top = NULL;
+  for(i = 0; i < 38; i++) {
+    nested = curl_mime_addpart(current);
+    abort_unless(nested, "curl_mime_addpart()");
+    if(!top)
+      top = nested;
+    sub = curl_mime_init(easy);
+    abort_unless(sub, "curl_mime_init()");
+    result = curl_mime_subparts(nested, sub);
+    if(result)
+      curl_mime_free(sub);
+    abort_unless(result == CURLE_OK, "valid MIME nesting rejected");
+    current = sub;
+  }
+  abort_unless(Curl_mime_prepare_headers(easy, top, NULL, NULL,
+                                         MIMESTRATEGY_FORM) == CURLE_OK,
+               "header preparation failed");
+  nested = curl_mime_addpart(current); /* Depth 39. */
+  abort_unless(nested, "curl_mime_addpart()");
+  abort_unless(curl_mime_data(nested, "x", 1) == CURLE_OK,
+               "curl_mime_data()");
+  candidate = curl_mime_init(easy);
+  abort_unless(candidate, "curl_mime_init()");
+  part = curl_mime_addpart(candidate);
+  abort_unless(part, "curl_mime_addpart()");
+  sub = curl_mime_init(easy);
+  abort_unless(sub, "curl_mime_init()");
+  result = curl_mime_subparts(part, sub);
+  if(result)
+    curl_mime_free(sub);
+  abort_unless(result == CURLE_OK, "valid MIME nesting rejected");
+  abort_unless(curl_mime_addpart(sub), "curl_mime_addpart()");
+  result = curl_mime_subparts(nested, candidate);
+  fail_unless(result == CURLE_TOO_LARGE, "late deep MIME attachment accepted");
+  fail_unless(nested->kind == MIMEKIND_DATA,
+              "failed attachment replaced the part's content");
+  if(result == CURLE_OK)
+    candidate = NULL; /* Owned by the part on success. */
+  else
+    fail_unless(candidate->parent == NULL,
+                "failed attachment took ownership of the subparts");
+  curl_mime_free(candidate);
+  candidate = curl_mime_init(easy);
+  abort_unless(candidate, "curl_mime_init()");
+  abort_unless(curl_mime_addpart(candidate), "curl_mime_addpart()");
+  result = curl_mime_subparts(nested, candidate); /* Depth 40 is valid. */
+  fail_unless(result == CURLE_OK, "late valid MIME attachment rejected");
+  if(result == CURLE_OK)
+    candidate = NULL;
+
+  UNITTEST_END(t3227_stop(easy, mime, late, candidate))
 }
 
 #else /* mime disabled */
