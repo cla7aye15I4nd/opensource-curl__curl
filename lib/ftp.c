@@ -65,6 +65,7 @@
 #include "url.h"
 #include "http_proxy.h"
 #include "vdns/hostip.h"
+#include "vauth/vauth.h"
 #include "curlx/strdup.h"
 #include "curlx/strerr.h"
 #include "curlx/strparse.h"
@@ -2929,6 +2930,10 @@ static CURLcode ftp_state_user_resp(struct Curl_easy *data,
       failf(data, "ACCT requested but none available");
       result = CURLE_LOGIN_DENIED;
     }
+    else if(!Curl_auth_allowed_to_host(data)) {
+      failf(data, "FTP account not allowed for this host");
+      result = CURLE_LOGIN_DENIED;
+    }
     else if(ftp_has_ctrl(account)) {
       failf(data, "Control byte in FTP account");
       result = CURLE_BAD_FUNCTION_ARGUMENT;
@@ -2948,7 +2953,11 @@ static CURLcode ftp_state_user_resp(struct Curl_easy *data,
     const char *alt = CURL_EASY_STR(data, STRING_FTP_ALTERNATIVE_TO_USER);
     if(alt && !ftpc->ftp_trying_alternative) {
       /* Ok, USER failed. Let's try the supplied command. */
-      if(ftp_has_ctrl(alt)) {
+      if(!Curl_auth_allowed_to_host(data)) {
+        failf(data, "FTP alternative-to-user not allowed for this host");
+        result = CURLE_LOGIN_DENIED;
+      }
+      else if(ftp_has_ctrl(alt)) {
         failf(data, "Control byte in FTP alternative-to-user command");
         result = CURLE_BAD_FUNCTION_ARGUMENT;
       }
