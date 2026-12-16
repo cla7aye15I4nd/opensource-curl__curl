@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+FTP
+FTPS
+connection reuse
+</keywords>
+</info>
+
+<reply>
+<size>
+51
+</size>
+<servercmd>
+REPLY "PROT P" 200 OK
+</servercmd>
+</reply>
+
+<client>
+<features>
+SSL
+</features>
+<server>
+ftps
+</server>
+<name>
+FTPS TRY must not reuse a CONTROL-only connection
+</name>
+<command>
+--insecure --ftp-ssl-control --head ftps://%HOSTIP:%FTPSPORT/%TESTNUMBER --next --insecure --ssl --head ftps://%HOSTIP:%FTPSPORT/%TESTNUMBER
+</command>
+</client>
+
+<verify>
+<protocol crlf="yes">
+USER anonymous
+PASS ftp@example.com
+PBSZ 0
+PROT C
+PWD
+MDTM %TESTNUMBER
+TYPE I
+SIZE %TESTNUMBER
+REST 0
+USER anonymous
+PASS ftp@example.com
+PBSZ 0
+PROT P
+PWD
+MDTM %TESTNUMBER
+TYPE I
+SIZE %TESTNUMBER
+REST 0
+</protocol>
+</verify>
+</testcase>
