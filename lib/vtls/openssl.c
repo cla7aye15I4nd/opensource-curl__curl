@@ -1619,6 +1619,9 @@ static CURLcode x509_name_oneline(const X509_NAME *a, struct dynbuf *d)
 }
 #endif
 
+/* Private SSL_CTX ex_data slot for the early QUIC hostname check. */
+static int ossl_verify_peer_idx = -1;
+
 /**
  * Global SSL init
  *
@@ -1639,6 +1642,11 @@ static int ossl_init(void)
 #endif
     0;
   OPENSSL_init_ssl(flags, NULL);
+  if(ossl_verify_peer_idx < 0) {
+    ossl_verify_peer_idx = SSL_CTX_get_ex_new_index(0, NULL, NULL, NULL, NULL);
+    if(ossl_verify_peer_idx < 0)
+      return 0;
+  }
 
 #ifndef HAVE_KEYLOG_UPSTREAM
   Curl_tls_keylog_open();
@@ -2045,7 +2053,8 @@ static void ossl_close_all(struct Curl_easy *data)
    Checking it was downgraded to a SHOULD in RFC6125 and finally removed in
    RFC9525.
 
-   This function is now used from ngtcp2 (QUIC) as well.
+   This function is now used from ngtcp2 (QUIC) as well. The early QUIC
+   verification callback passes NULL for data to suppress logging.
  */
 static CURLcode ossl_verifyhost(struct Curl_easy *data,
                                 struct connectdata *conn,
@@ -2085,7 +2094,8 @@ static CURLcode ossl_verifyhost(struct Curl_easy *data,
     break;
   default:
     DEBUGASSERT(0);
-    failf(data, "unexpected SSL peer type: %d", (int)peer->type);
+    if(data)
+      failf(data, "unexpected SSL peer type: %d", (int)peer->type);
     return CURLE_PEER_FAILED_VERIFICATION;
   }
 
@@ -2122,8 +2132,9 @@ static CURLcode ossl_verifyhost(struct Curl_easy *data,
              Curl_cert_hostcheck(altptr, altlen,
                                  peer->origin->hostname, hostlen)) {
             matched = TRUE;
-            infof(data, "  subjectAltName: \"%s\" matches cert's \"%.*s\"",
-                  peer->origin->user_hostname, (int)altlen, altptr);
+            if(data)
+              infof(data, "  subjectAltName: \"%s\" matches cert's \"%.*s\"",
+                    peer->origin->user_hostname, (int)altlen, altptr);
           }
           break;
 
@@ -2132,8 +2143,9 @@ static CURLcode ossl_verifyhost(struct Curl_easy *data,
              our server IP address is */
           if((altlen == addrlen) && !memcmp(altptr, &addr, altlen)) {
             matched = TRUE;
-            infof(data, "  subjectAltName: \"%s\" matches cert's IP address!",
-                  peer->origin->user_hostname);
+            if(data)
+              infof(data, "  subjectAltName: \"%s\" matches cert's IP address!",
+                    peer->origin->user_hostname);
           }
           break;
         }
@@ -2149,10 +2161,12 @@ static CURLcode ossl_verifyhost(struct Curl_easy *data,
     const char *tname = (peer->type == CURL_SSL_PEER_DNS) ? "hostname" :
                         (peer->type == CURL_SSL_PEER_IPV4) ?
                         "IPv4 address" : "IPv6 address";
-    infof(data, " subjectAltName does not match %s %s", tname,
-          peer->origin->user_hostname);
-    failf(data, "SSL: no alternative certificate subject name matches "
-          "target %s '%s'", tname, peer->origin->user_hostname);
+    if(data) {
+      infof(data, " subjectAltName does not match %s %s", tname,
+            peer->origin->user_hostname);
+      failf(data, "SSL: no alternative certificate subject name matches "
+            "target %s '%s'", tname, peer->origin->user_hostname);
+    }
     result = CURLE_PEER_FAILED_VERIFICATION;
   }
 
@@ -3714,6 +3728,26 @@ static int ossl_verify_cb_continue(int preverify_ok, X509_STORE_CTX *ctx)
 }
 #endif
 
+/* Check the hostname while processing the server certificate, before TLS can
+ * send a client certificate. Chain errors are still handled as configured
+ * (including the SecTrust fallback) by the later peer certificate check. */
+static int ossl_verify_cb_quic(int preverify_ok, X509_STORE_CTX *ctx)
+{
+  SSL *ssl = X509_STORE_CTX_get_ex_data(
+    ctx, SSL_get_ex_data_X509_STORE_CTX_idx());
+  struct ossl_ctx *octx = ssl ? SSL_CTX_get_ex_data(SSL_get_SSL_CTX(ssl),
+                                                    ossl_verify_peer_idx) : NULL;
+
+  if(!octx || !octx->verify_peer)
+    return 0;
+  if(X509_STORE_CTX_get_error_depth(ctx) == 0) {
+    X509 *cert = X509_STORE_CTX_get_current_cert(ctx);
+    if(!cert || ossl_verifyhost(NULL, NULL, octx->verify_peer, cert))
+      return 0;
+  }
+  return octx->defer_verify || preverify_ok;
+}
+
 CURLcode Curl_ossl_ctx_init(struct ossl_ctx *octx,
                             struct Curl_cfilter *cf,
                             struct Curl_easy *data,
@@ -3966,6 +4000,21 @@ CURLcode Curl_ossl_ctx_init(struct ossl_ctx *octx,
       verify_cb = ossl_verify_cb_continue;
     }
 #endif
+    if(peer->transport == TRNSPRT_QUIC && conn_config->verifyhost) {
+      /* Even with verifypeer disabled, run the hostname check before a
+       * CertificateRequest can cause us to disclose a client certificate. */
+      verify_mode = SSL_VERIFY_PEER;
+      octx->verify_peer = peer;
+      octx->defer_verify = !conn_config->verifypeer;
+#ifdef USE_APPLE_SECTRUST
+      if(conn_config->native_ca_store)
+        octx->defer_verify = TRUE;
+#endif
+      if(ossl_verify_peer_idx < 0 ||
+         !SSL_CTX_set_ex_data(octx->ssl_ctx, ossl_verify_peer_idx, octx))
+        return CURLE_OUT_OF_MEMORY;
+      verify_cb = ossl_verify_cb_quic;
+    }
     SSL_CTX_set_verify(octx->ssl_ctx, verify_mode, verify_cb);
   }
 

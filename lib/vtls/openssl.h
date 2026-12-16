@@ -97,6 +97,8 @@ struct ossl_ctx {
   BIO_METHOD *bio_method;
   struct provider p;
   CURLcode io_result;       /* result of last BIO cfilter operation */
+  struct ssl_peer *verify_peer; /* peer for early QUIC hostname verification */
+  BIT(defer_verify);        /* leave chain trust to the post-handshake check */
   /* blocked writes need to retry with same length, remember it */
   int blocked_ssl_write_len;
 #if !defined(HAVE_KEYLOG_UPSTREAM) && !defined(HAVE_KEYLOG_CALLBACK)
