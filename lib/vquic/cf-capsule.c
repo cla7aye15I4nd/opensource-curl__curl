@@ -163,7 +163,7 @@ static bool cf_capsule_data_pending(struct Curl_cfilter *cf,
 {
   struct cf_capsule_ctx *ctx = cf->ctx;
 
-  if(ctx && !Curl_bufq_is_empty(&ctx->recvbuf))
+  if(ctx && Curl_capsule_has_readable_datagram(&ctx->recvbuf))
     return TRUE;
   return cf->next ? cf->next->cft->has_data_pending(cf->next, data) : FALSE;
 }

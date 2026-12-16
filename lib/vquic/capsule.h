@@ -50,6 +50,13 @@ struct Curl_easy;
 struct Curl_cfilter;
 
 /**
+ * Whether a buffered UDP capsule can be parsed now, without consuming it.
+ * Incomplete capsules only become readable when more data arrives; a full
+ * receive buffer with an incomplete payload is readable to report an error.
+ */
+bool Curl_capsule_has_readable_datagram(struct bufq *recvbufq);
+
+/**
  * Process one UDP capsule from buffer into raw datagram payload bytes.
  * @param cf        Connection filter
  * @param data      Easy handle
