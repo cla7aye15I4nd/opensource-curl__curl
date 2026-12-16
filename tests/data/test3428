@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+LDAP
+libtest
+</keywords>
+</info>
+
+<reply>
+<data nocheck="yes">
+</data>
+</reply>
+
+<client>
+<features>
+ldap
+openldap
+!SSL
+</features>
+<server>
+ldap
+</server>
+<name>
+OpenLDAP without TLS rejects required TLS before sending a credential bind
+</name>
+<command>
+ldap://%HOSTIP:%LDAPPORT/dc=example,dc=com
+</command>
+</client>
+
+<verify>
+<protocol>
+UNBIND
+</protocol>
+</verify>
+</testcase>
