@@ -25,13 +25,13 @@ the content would go here
 http
 </server>
 <name>
-HTTP with proxy authorization set in environment
+proxy URL credentials override configured option credentials
 </name>
 <setenv>
 http_proxy=http://fake:user@%HOSTIP:%HTTPPORT/
 </setenv>
 <command>
-http://we.want.that.site.com/%TESTNUMBER
+http://we.want.that.site.com/%TESTNUMBER --proxy-user other:private
 </command>
 <features>
 proxy

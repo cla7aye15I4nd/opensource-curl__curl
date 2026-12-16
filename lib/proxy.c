@@ -382,6 +382,7 @@ static char *proxy_detect_proxy(struct Curl_easy *data,
 static CURLcode parse_proxy(struct Curl_easy *data,
                             const char *proxy,
                             bool for_pre_proxy,
+                            bool from_env,
                             struct proxy_info *proxyinfo)
 {
   char *proxyuser = NULL;
@@ -469,12 +470,12 @@ static CURLcode parse_proxy(struct Curl_easy *data,
     if(result)
       goto error;
   }
-  else if(!for_pre_proxy &&
+  else if(!for_pre_proxy && !from_env &&
           (CURL_EASY_STR(data, STRING_PROXYUSERNAME) ||
            CURL_EASY_STR(data, STRING_PROXYPASSWORD) ||
            CURL_EASY_STR(data, STRING_PROXY_SERVICE_NAME))) {
-    /* No user/passwd in URL, if this is not a pre-proxy, the
-     * CURLOPT_PROXY* settings apply. */
+    /* Only apply CURLOPT_PROXY* credentials to an explicitly configured
+     * proxy, never to one selected by the environment. */
     result = Curl_creds_create(CURL_EASY_STR(data, STRING_PROXYUSERNAME),
                                CURL_EASY_STR(data, STRING_PROXYPASSWORD),
                                NULL, NULL,
@@ -536,6 +537,7 @@ CURLcode Curl_proxy_init_conn(struct Curl_easy *data,
   char *pre_proxy = NULL;
   const char *str = NULL;
   bool do_env_detect = TRUE;
+  bool proxy_from_env = FALSE;
   CURLcode result = CURLE_OK;
 
   /* Enforce no proxy use unless we decide to use one */
@@ -582,8 +584,10 @@ CURLcode Curl_proxy_init_conn(struct Curl_easy *data,
 
 #ifndef CURL_DISABLE_HTTP
   /* None configured, detect possible proxy from environment. */
-  if(!proxy && !pre_proxy && do_env_detect)
+  if(!proxy && !pre_proxy && do_env_detect) {
     proxy = proxy_detect_proxy(data, conn->scheme);
+    proxy_from_env = (proxy != NULL);
+  }
 #else
   (void)do_env_detect;
 #endif /* CURL_DISABLE_HTTP */
@@ -592,13 +596,13 @@ CURLcode Curl_proxy_init_conn(struct Curl_easy *data,
     goto out;
 
   if(pre_proxy) {
-    result = parse_proxy(data, pre_proxy, TRUE, &conn->socks_proxy);
+    result = parse_proxy(data, pre_proxy, TRUE, FALSE, &conn->socks_proxy);
     if(result)
       goto out;
   }
 
   if(proxy) {
-    result = parse_proxy(data, proxy, FALSE, &conn->http_proxy);
+    result = parse_proxy(data, proxy, FALSE, proxy_from_env, &conn->http_proxy);
     if(result)
       goto out;
 

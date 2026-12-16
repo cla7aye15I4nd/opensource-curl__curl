@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+HTTP
+HTTP proxy
+all_proxy
+HTTP proxy Basic auth
+</keywords>
+</info>
+<reply>
+<data crlf="headers">
+HTTP/1.1 407 Proxy Authentication Required
+Proxy-Authenticate: Basic realm="untrusted"
+Content-Length: 0
+
+</data>
+</reply>
+
+<client>
+<server>
+http
+</server>
+<features>
+proxy
+</features>
+<name>
+option proxy credentials not sent to env proxy on challenge
+</name>
+<setenv>
+all_proxy=http://%HOSTIP:%HTTPPORT
+</setenv>
+<command>
+http://example.test/%TESTNUMBER --proxy-user trusted:secret --proxy-anyauth
+</command>
+</client>
+
+<verify>
+<protocol crlf="headers">
+GET http://example.test/%TESTNUMBER HTTP/1.1
+Host: example.test
+User-Agent: curl/%VERSION
+Accept: */*
+Proxy-Connection: Keep-Alive
+
+</protocol>
+</verify>
+</testcase>

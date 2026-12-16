@@ -33,7 +33,7 @@ http
 https
 </server>
 <name>
-proxy creds via options for two proxies, redir from http to https
+proxy creds via options are not sent to environment-selected proxies
 </name>
 
 <setenv>
@@ -49,14 +49,12 @@ https_proxy=https://%HOSTIP:%HTTPSPORT/
 <protocol crlf="headers">
 GET http://somewhere.example/ HTTP/1.1
 Host: somewhere.example
-Proxy-Authorization: Basic %b64[batman:robin]b64%
 User-Agent: curl/%VERSION
 Accept: */*
 Proxy-Connection: Keep-Alive
 
 CONNECT another.example:443 HTTP/1.1
 Host: another.example:443
-Proxy-Authorization: Basic %b64[batman:robin]b64%
 User-Agent: curl/%VERSION
 Proxy-Connection: Keep-Alive
 

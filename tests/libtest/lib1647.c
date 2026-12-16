@@ -30,10 +30,19 @@
 
 #include "first.h"
 
-/* this is meant to pick up the proxy from the environment variable */
+/* Explicitly configure the proxy so the option credentials apply. */
 static CURLcode init1647(CURL *curl, const char *url, const char *userpwd)
 {
   CURLcode result = CURLE_OK;
+  char *proxy = curl_getenv(strncmp(url, "https:", 6) ?
+                            "http_proxy" : "https_proxy");
+
+  if(!proxy)
+    return CURLE_COULDNT_RESOLVE_PROXY;
+  res_easy_setopt(curl, CURLOPT_PROXY, proxy);
+  curl_free(proxy);
+  if(result)
+    goto init_failed;
 
   res_easy_setopt(curl, CURLOPT_URL, url);
   if(result)
