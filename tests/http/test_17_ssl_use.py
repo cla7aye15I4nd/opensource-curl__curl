@@ -297,16 +297,18 @@ class TestSSLUse:
 
     @pytest.mark.parametrize("proto", Env.http_protos())
     def test_17_08_cert_status(self, env: Env, proto, httpd, nghttpx):
-        if not env.curl_can_cert_status():
-            pytest.skip("TLS library does not support --cert-status")
         curl = CurlClient(env=env)
         domain = 'localhost'
         url = f'https://{env.authority_for(domain, proto)}/'
         r = curl.http_get(url=url, alpn_proto=proto, extra_args=[
             '--cert-status'
         ])
-        # CURLE_SSL_INVALIDCERTSTATUS, our certs have no OCSP info
-        assert r.exit_code == 91, f'{r}'
+        # CURLE_SSL_INVALIDCERTSTATUS if supported (our certs have no OCSP
+        # info), otherwise fail during setup (NOT_BUILT_IN or UNKNOWN_OPTION).
+        if env.curl_can_cert_status():
+            assert r.exit_code == 91, f'{r}'
+        else:
+            assert r.exit_code in [4, 48], f'{r}'
 
     @staticmethod
     def gen_test_17_09_list():
@@ -627,8 +629,9 @@ class TestSSLUse:
         r = curl.http_get(url=url, alpn_proto=proto, extra_args=[
             '--capath', os.path.join(env.gen_dir, 'ca/invalid')
         ])
-        # CURLE_PEER_FAILED_VERIFICATION or CURLE_SSL_CACERT_BADFILE
-        assert r.exit_code in [60, 77], f'{r.dump_logs()}'
+        # Unsupported option (NOT_BUILT_IN or UNKNOWN_OPTION),
+        # PEER_FAILED_VERIFICATION or SSL_CACERT_BADFILE
+        assert r.exit_code in [4, 48, 60, 77], f'{r.dump_logs()}'
 
     @pytest.mark.parametrize("proto", Env.http_protos())
     def test_17_23_embedded_zero(self, env: Env, proto, httpd, nghttpx):
