@@ -2486,7 +2486,9 @@ static CURLcode setopt_cptr_misc(struct Curl_easy *data, CURLoption option,
       if(!data->hsts)
         return CURLE_OUT_OF_MEMORY;
     }
-    result = Curl_setstropt(data, STRING_HSTS, ptr);
+    /* An empty name prevents saving to a shared cache's old filename when
+       CURLOPT_HSTS is set to NULL. NULL here would trigger that fallback. */
+    result = Curl_setstropt(data, STRING_HSTS, ptr ? ptr : "");
     if(result)
       return result;
     if(ptr) {

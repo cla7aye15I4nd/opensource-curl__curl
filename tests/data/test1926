@@ -52,6 +52,7 @@ share without HSTS: 1
 invalid share setopt: 43
 invalid share perform: 1
 after reset: 1
+HSTS shared file loaded: 1
 HSTS NULL, share unset: 1
 HSTS file, share unset: 1
 </stdout>
