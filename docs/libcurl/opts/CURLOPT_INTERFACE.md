@@ -36,9 +36,11 @@ prefixes:
 * `host!\<name\>` - IP address or hostname
 * `ifhost!\<interface\>!\<host\>` - Interface name and IP address or hostname
 
-If `if!` or `ifhost!` is specified but the parameter does not match an existing
-interface, *CURLE_INTERFACE_FAILED* is returned from the libcurl function used
-to perform the transfer.
+If `if!` or `ifhost!` is specified but the interface cannot be bound (for
+example, it does not exist, the operation is not supported, or permission is
+denied), *CURLE_INTERFACE_FAILED* is returned from the libcurl function used
+to perform the transfer. libcurl does not fall back to binding only the
+interface's source IP address in this case.
 
 libcurl does not support using network interface names for this option on
 Windows.

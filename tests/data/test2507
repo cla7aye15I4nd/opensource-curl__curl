@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+HTTP
+--interface
+bind
+</keywords>
+</info>
+
+<client>
+<server>
+http
+</server>
+<name>
+Explicit device bind failure must not fall back to a source address
+</name>
+<command>
+http://%HOSTIP:%HTTPPORT/%TESTNUMBER --interface ifhost!no-such-device!%CLIENTIP
+</command>
+</client>
+
+<verify>
+<errorcode>
+45
+</errorcode>
+</verify>
+</testcase>
