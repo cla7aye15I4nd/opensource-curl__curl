@@ -124,6 +124,20 @@ static CURLcode test_lib1926(const char *URL)
   curl_easy_cleanup(curl);
   curl = NULL;
 
+  /* Once a file has been loaded into a shared cache, clearing the filename
+     on this handle must not write the shared cache back to that file. */
+  easy_init(curl);
+  easy_setopt(curl, CURLOPT_URL, URL);
+  easy_setopt(curl, CURLOPT_PROXY, libtest_arg2);
+  easy_setopt(curl, CURLOPT_PROTOCOLS_STR, "http");
+  easy_setopt(curl, CURLOPT_HSTS, libtest_arg5);
+  easy_setopt(curl, CURLOPT_SHARE, share);
+  rc = curl_easy_perform(curl);
+  curl_mprintf("HSTS shared file loaded: %d\n", (int)rc);
+  easy_setopt(curl, CURLOPT_HSTS, NULL);
+  curl_easy_cleanup(curl);
+  curl = NULL;
+
   /* CURLOPT_HSTS with NULL clears the file list and save filename, yet
      keeps HSTS enabled across attaching and dropping an HSTS share */
   easy_init(curl);
