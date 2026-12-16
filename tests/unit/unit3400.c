@@ -242,6 +242,56 @@ static void test_capsule_decode_paths(void)
   Curl_bufq_free(&q);
 }
 
+static void test_capsule_readable(void)
+{
+  struct bufq q;
+  static const unsigned char partial_len[] = { 0x00, 0xC0 };
+  static const unsigned char rest_len[] = { 0, 0, 0, 0, 0, 0, 1, 0 };
+  static const unsigned char partial_payload[] = { 0x00, 0x04, 0x00,
+                                                   0x11, 0x22 };
+  static const unsigned char invalid_type[] = { 0x01 };
+  static const unsigned char invalid_context[] = { 0x00, 0x01, 0x01 };
+  static const unsigned char invalid_len[] = { 0x00, 0x00, 0x00 };
+  static const unsigned char empty_payload[] = { 0x00, 0x01, 0x00 };
+  static const unsigned char last_byte[] = { 0x33 };
+
+  Curl_bufq_init2(&q, 32, 4, BUFQ_OPT_NONE);
+  fail_unless(!Curl_capsule_has_readable_datagram(&q),
+              "empty queue should not be readable");
+  queue_bytes(&q, partial_len, sizeof(partial_len));
+  fail_unless(!Curl_capsule_has_readable_datagram(&q),
+              "incomplete 8-byte length should not be readable");
+  queue_bytes(&q, rest_len, sizeof(rest_len));
+  fail_unless(Curl_capsule_has_readable_datagram(&q),
+              "complete 8-byte length capsule should be readable");
+
+  Curl_bufq_reset(&q);
+  queue_bytes(&q, partial_payload, sizeof(partial_payload));
+  fail_unless(!Curl_capsule_has_readable_datagram(&q),
+              "incomplete payload should not be readable");
+  queue_bytes(&q, last_byte, sizeof(last_byte));
+  fail_unless(Curl_capsule_has_readable_datagram(&q),
+              "complete payload should be readable");
+
+  Curl_bufq_reset(&q);
+  queue_bytes(&q, empty_payload, sizeof(empty_payload));
+  fail_unless(Curl_capsule_has_readable_datagram(&q),
+              "zero-length payload should be readable");
+  Curl_bufq_reset(&q);
+  queue_bytes(&q, invalid_type, sizeof(invalid_type));
+  fail_unless(Curl_capsule_has_readable_datagram(&q),
+              "invalid type should be readable for error reporting");
+  Curl_bufq_reset(&q);
+  queue_bytes(&q, invalid_context, sizeof(invalid_context));
+  fail_unless(Curl_capsule_has_readable_datagram(&q),
+              "invalid context should be readable for error reporting");
+  Curl_bufq_reset(&q);
+  queue_bytes(&q, invalid_len, sizeof(invalid_len));
+  fail_unless(Curl_capsule_has_readable_datagram(&q),
+              "invalid length should be readable for error reporting");
+  Curl_bufq_free(&q);
+}
+
 static void test_capsule_full_buffer_reject(void)
 {
   /* A capsule whose payload can never fit the bounded bufq must fail
@@ -268,6 +318,8 @@ static void test_capsule_full_buffer_reject(void)
   /* the queue is full and the capsule is still short, it never completes */
   queue_bytes(&q, cap + 64, sizeof(cap) - 64);
   fail_unless(Curl_bufq_is_full(&q), "queue should be full");
+  fail_unless(Curl_capsule_has_readable_datagram(&q),
+              "full buffer should be readable for error reporting");
   nread = Curl_capsule_process_udp_raw(NULL, NULL, &q, out, sizeof(out), &err);
   fail_unless(err == CURLE_RECV_ERROR,
               "unbufferable capsule should return RECV_ERROR");
@@ -292,6 +344,7 @@ static CURLcode test_unit3400(const char *arg)
   test_capsule_encode_decode_roundtrip();
   test_capsule_decode_paths();
   test_capsule_sequential_decode();
+  test_capsule_readable();
   test_capsule_full_buffer_reject();
 #endif
 

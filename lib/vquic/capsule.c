@@ -190,6 +190,36 @@ CURLcode Curl_capsule_encap_udp_datagram(struct bufq *q,
 }
 
 /* @unittest 3400 */
+bool Curl_capsule_has_readable_datagram(struct bufq *recvbufq)
+{
+  uint8_t capsule_type, context_id;
+  uint64_t capsule_length;
+  size_t offset = 1, varint_len;
+
+  if(capsule_peek_u8(recvbufq, 0, &capsule_type))
+    return FALSE;
+  if(capsule_type)
+    return TRUE; /* the parser will reject the type */
+
+  if(capsule_decode_varint_at(recvbufq, offset, &capsule_length,
+                              &varint_len))
+    return FALSE;
+  offset += varint_len;
+  if(capsule_peek_u8(recvbufq, offset, &context_id))
+    return FALSE;
+  ++offset;
+
+  if(context_id || !capsule_length ||
+     capsule_length - 1 > (uint64_t)(SIZE_MAX - offset))
+    return TRUE; /* the parser will reject the header */
+
+  /* A full queue with an incomplete payload cannot make further progress.
+   * The parser reports an error in that case. */
+  return Curl_bufq_len(recvbufq) >= offset + (size_t)(capsule_length - 1) ||
+    Curl_bufq_is_full(recvbufq);
+}
+
+/* @unittest 3400 */
 size_t Curl_capsule_process_udp_raw(struct Curl_cfilter *cf,
                                     struct Curl_easy *data,
                                     struct bufq *recvbufq,
