@@ -44,20 +44,29 @@ static CURLcode test_lib3595(const char *arg)
   }
 
   /* Create a deeply nested mime structure to verify that non-recursive
-     curl_mime_free works properly. */
+     curl_mime_free works properly and nesting is bounded at attachment. */
   (void)arg;
   root = curl_mime_init(NULL);
   fail_unless(root != NULL, "curl_mime_init root failed");
   current = root;
 
-  for(i = 0; i < 50; i++) {
+  for(i = 0; i < 40; i++) {
     part = curl_mime_addpart(current);
-    fail_unless(part != NULL, "curl_mime_addpart failed");
+    abort_unless(part != NULL, "curl_mime_addpart failed");
     sub = curl_mime_init(NULL);
-    fail_unless(sub != NULL, "curl_mime_init sub failed");
-    curl_mime_subparts(part, sub);
+    abort_unless(sub != NULL, "curl_mime_init sub failed");
+    abort_unless(curl_mime_subparts(part, sub) == CURLE_OK,
+                 "valid subparts rejected");
     current = sub;
   }
+
+  part = curl_mime_addpart(current);
+  abort_unless(part != NULL, "curl_mime_addpart failed");
+  sub = curl_mime_init(NULL);
+  abort_unless(sub != NULL, "curl_mime_init sub failed");
+  fail_unless(curl_mime_subparts(part, sub) == CURLE_TOO_LARGE,
+              "over-deep subparts accepted");
+  curl_mime_free(sub);
 
   /* Free deep structure */
   curl_mime_free(root);

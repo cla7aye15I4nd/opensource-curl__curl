@@ -66,15 +66,12 @@ static CURLcode test_lib3596(const char *arg)
   curl = curl_easy_init();
   fail_unless(curl != NULL, "curl_easy_init() failed");
 
-  /* Create a deeper than MAX_MIME_LEVELS nested mime structure to verify
-     that header preparation bounds recursion instead of exhausting the
-     stack. */
+  /* An attachment that would exceed MAX_MIME_LEVELS must fail before the
+     MIME tree can be used by recursive readers. */
   root = curl_mime_init(curl);
   fail_unless(root != NULL, "curl_mime_init root failed");
 
-  /* Add a sibling part with a custom free callback before the deep chain
-     to verify that preflight depth rejection does not duplicate callbacks
-     or invoke them during error rollback. */
+  /* A failed attachment must not free existing content in the tree. */
   part = curl_mime_addpart(root);
   fail_unless(part != NULL, "curl_mime_addpart sibling failed");
   result = curl_mime_data_cb(part, 0, test_cb_read, NULL, test_cb_free, NULL);
@@ -82,43 +79,32 @@ static CURLcode test_lib3596(const char *arg)
 
   current = root;
 
-  for(i = 0; i < 50; i++) {
+  for(i = 0; i < 39; i++) {
     part = curl_mime_addpart(current);
-    fail_unless(part != NULL, "curl_mime_addpart failed");
+    abort_unless(part != NULL, "curl_mime_addpart failed");
     sub = curl_mime_init(curl);
-    fail_unless(sub != NULL, "curl_mime_init sub failed");
-    curl_mime_subparts(part, sub);
+    abort_unless(sub != NULL, "curl_mime_init sub failed");
+    result = curl_mime_subparts(part, sub);
+    abort_unless(result == CURLE_OK, "valid subparts rejected");
     current = sub;
   }
 
-  result = curl_easy_setopt(curl, CURLOPT_URL, arg);
-  fail_unless(result == CURLE_OK, "CURLOPT_URL failed");
-  if(!result)
-    result = curl_easy_setopt(curl, CURLOPT_MIMEPOST, root);
-  fail_unless(result == CURLE_OK, "CURLOPT_MIMEPOST failed");
-
-  /* Deep nesting must fail gracefully (CURLE_TOO_LARGE), not crash, and
-     must not invoke copied user free callbacks during error rollback. */
-  if(!result) {
-    CURL *dup = curl_easy_duphandle(curl);
-    fail_unless(dup == NULL,
-                "curl_easy_duphandle unexpectedly succeeded for nested mime");
-    fail_unless(callback_free_count == 0,
-                "free callback invoked during failed duphandle rollback");
-  }
-
-  if(!result)
-    result = curl_easy_perform(curl);
+  part = curl_mime_addpart(current);
+  abort_unless(part != NULL, "curl_mime_addpart failed");
+  sub = curl_mime_init(curl);
+  abort_unless(sub != NULL, "curl_mime_init sub failed");
+  abort_unless(curl_mime_addpart(sub) != NULL, "curl_mime_addpart failed");
+  result = curl_mime_subparts(part, sub);
   fail_unless(result == CURLE_TOO_LARGE,
-              "deeply nested mime did not fail with CURLE_TOO_LARGE");
+              "over-deep subparts attachment did not fail");
+  fail_unless(callback_free_count == 0,
+              "free callback invoked during rejected attachment");
+  curl_mime_free(sub); /* Rejection must leave ownership with the caller. */
 
-  {
-    CURL *dup = curl_easy_duphandle(curl);
-    fail_unless(dup == NULL,
-                "curl_easy_duphandle unexpectedly succeeded after perform");
-    fail_unless(callback_free_count == 0,
-                "free callback invoked after perform duphandle");
-  }
+  sub = curl_mime_init(curl);
+  abort_unless(sub != NULL, "curl_mime_init sub failed");
+  result = curl_mime_subparts(part, sub);
+  fail_unless(result == CURLE_OK, "valid empty subparts rejected");
 
   curl_easy_cleanup(curl);
   curl_mime_free(root);

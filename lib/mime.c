@@ -1531,6 +1531,9 @@ CURLcode Curl_mime_set_subparts(curl_mimepart *part,
                                 curl_mime *subparts, int take_ownership)
 {
   curl_mime *root;
+  const curl_mimepart *ancestor;
+  curl_mimepart *subpart;
+  size_t depth;
 
   if(!part)
     return CURLE_BAD_FUNCTION_ARGUMENT;
@@ -1555,6 +1558,19 @@ CURLcode Curl_mime_set_subparts(curl_mimepart *part,
         /* cannot add as a subpart of itself. */
         return CURLE_BAD_FUNCTION_ARGUMENT;
       }
+    }
+
+    /* Include the part's ancestors when checking the proposed subtree.
+       Do this before replacing its content, also for late MIME updates. */
+    depth = 0;
+    for(ancestor = part; ancestor; ancestor = ancestor->parent ?
+          ancestor->parent->parent : NULL) {
+      if(++depth > MAX_MIME_LEVELS)
+        return CURLE_TOO_LARGE;
+    }
+    for(subpart = subparts->firstpart; subpart; subpart = subpart->nextpart) {
+      if(mime_is_too_deep(subpart, depth))
+        return CURLE_TOO_LARGE;
     }
 
     /* If subparts have already been used as a top-level MIMEPOST,
