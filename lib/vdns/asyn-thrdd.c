@@ -329,9 +329,17 @@ CURLcode Curl_async_await(struct Curl_easy *data, uint32_t resolv_id,
 
   while(result == CURLE_AGAIN) {
     while(async->queries_ongoing && !async->done) {
+      timediff_t timeleft_ms;
+
       Curl_async_thrdd_multi_process(data->multi);
       if(async->done)
         break;
+
+      if(Curl_pgrsUpdate(data))
+        return CURLE_ABORTED_BY_CALLBACK;
+      timeleft_ms = Curl_async_timeleft_ms(data, async);
+      if(timeleft_ms < 0)
+        return CURLE_OPERATION_TIMEDOUT;
 
       ms = curlx_ptimediff_ms(Curl_pgrs_now(data), &async->start);
       if(ms < 3)
@@ -342,6 +350,8 @@ CURLcode Curl_async_await(struct Curl_easy *data, uint32_t resolv_id,
         milli = 50;
       else
         milli = 200;
+      if(timeleft_ms > 0 && milli > timeleft_ms)
+        milli = timeleft_ms;
       CURL_TRC_DNS(data, "await, waiting %" FMT_TIMEDIFF_T "ms", milli);
       curlx_wait_ms(milli);
     }
