@@ -1723,6 +1723,32 @@ struct http_custom_ctx {
   int httpversion;
 };
 
+/* A custom header may contain more than one line. Check all field names
+   before forwarding it to a different host. */
+static bool http_custom_has_auth_or_cookie(const char *header)
+{
+  const char *line = header;
+
+  while(*line) {
+    const char *end = line + strcspn(line, "\r\n");
+    const char *colon = memchr(line, ':', (size_t)(end - line));
+
+    if(colon) {
+      struct Curl_str name;
+      name.str = line;
+      name.len = (size_t)(colon - line);
+      curlx_str_trimblanks(&name);
+      if(curlx_str_casecompare2(&name, STRCONST("Authorization")) ||
+         curlx_str_casecompare2(&name, STRCONST("Cookie")))
+        return TRUE;
+    }
+    line = end;
+    while(*line == '\r' || *line == '\n')
+      ++line;
+  }
+  return FALSE;
+}
+
 static CURLcode http_custom_treat(void *user_data,
                                   struct Curl_str *name,
                                   struct Curl_str *value,
@@ -1757,11 +1783,10 @@ static CURLcode http_custom_treat(void *user_data,
           curlx_str_casecompare2(name, STRCONST("Transfer-Encoding")))
     /* HTTP/2 does not support chunked requests */
     goto out;
-  else if((curlx_str_casecompare2(name, STRCONST("Authorization")) ||
-           curlx_str_casecompare2(name, STRCONST("Cookie"))) &&
-          /* be careful of sending this potentially sensitive header to
-             other hosts */
-          !Curl_auth_allowed_to_host(x->data))
+  else if(!Curl_auth_allowed_to_host(x->data) &&
+          /* Do not forward sensitive fields hidden after CR or LF in a
+             custom header to another host. */
+          http_custom_has_auth_or_cookie(orig_data))
     goto out;
 
   if(!curlx_strlen(value)) {
