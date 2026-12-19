@@ -35,18 +35,6 @@ ftp://%HOSTIP:%FTPPORT/fully_simulated/DOS/*
 </errorcode>
 <stdout>
 =============================================================
-Remains:      12
-Filename:     .
-Size:         0B
-Time:         04-27-10  05:12AM
-Filetype:     directory
-=============================================================
-Remains:      11
-Filename:     ..
-Size:         0B
-Time:         04-23-10  03:12AM
-Filetype:     directory
-=============================================================
 Remains:      10
 Filename:     chmod1
 Size:         38B
