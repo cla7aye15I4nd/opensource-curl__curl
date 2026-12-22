@@ -282,6 +282,8 @@ static size_t save_etag(const char *etag_h, const char *endp,
         return CURL_WRITEFUNC_ERROR;
       curlx_free(per->etag);
       per->etag = etag;
+      curl_easy_getinfo(per->curl, CURLINFO_REDIRECT_COUNT,
+                        &per->etag_redirects);
     }
   }
   return 0; /* ok */
@@ -494,7 +496,8 @@ size_t tool_header_cb(char *ptr, size_t size, size_t nmemb, void *userdata)
 
   if(hdrcbdata->config->show_headers && !outs->out_null &&
      (per->out_scheme == proto_http || per->out_scheme == proto_https ||
-      per->out_scheme == proto_rtsp || per->out_scheme == proto_file)) {
+      per->out_scheme == proto_rtsp || per->out_scheme == proto_rtsps ||
+      per->out_scheme == proto_file)) {
     /* bold headers only for selected protocols */
     const char *value = NULL;
 

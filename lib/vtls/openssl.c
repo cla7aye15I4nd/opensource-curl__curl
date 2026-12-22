@@ -1731,6 +1731,7 @@ static struct curl_slist *ossl_engines_list(struct Curl_easy *data)
 
   for(e = ENGINE_get_first(); e; e = ENGINE_get_next(e)) {
     if(Curl_slist_add(&list, ENGINE_get_id(e))) {
+      ENGINE_free(e);
       Curl_slist_safefree(&list);
       return NULL;
     }
@@ -3820,6 +3821,9 @@ CURLcode Curl_ossl_ctx_init(struct ossl_ctx *octx,
      SSL_OP_DONT_INSERT_EMPTY_FRAGMENTS bit must not be set. */
 
   ctx_options = SSL_OP_ALL | SSL_OP_NO_TICKET | SSL_OP_NO_COMPRESSION;
+#ifdef SSL_OP_NO_RENEGOTIATION
+  ctx_options |= SSL_OP_NO_RENEGOTIATION;
+#endif
 
   /* mitigate CVE-2010-4180 */
   ctx_options &= ~(ctx_option_t)SSL_OP_NETSCAPE_REUSE_CIPHER_CHANGE_BUG;
@@ -4517,7 +4521,7 @@ static void infof_certstack(struct Curl_easy *data, const SSL *ssl)
     EVP_PKEY *current_pkey;
     int key_bits;
     int key_sec_bits;
-    int get_group_name;
+    int get_group_name = 0;
     const char *type_name;
 
     current_cert = sk_X509_value(certstack, cert_level);
@@ -4542,12 +4546,12 @@ static void infof_certstack(struct Curl_easy *data, const SSL *ssl)
       char group_name[80] = "";
       get_group_name = EVP_PKEY_get_group_name(current_pkey, group_name,
                                                sizeof(group_name), NULL);
-      curl_msnprintf(group_name_final, sizeof(group_name_final), "/%s",
-                     group_name);
+      if(get_group_name)
+        curl_msnprintf(group_name_final, sizeof(group_name_final), "/%s",
+                       group_name);
     }
     type_name = EVP_PKEY_get0_type_name(current_pkey);
 #else
-    get_group_name = 0;
     type_name = NULL;
 #endif
 
