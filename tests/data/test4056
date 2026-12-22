@@ -2,31 +2,23 @@
 <testcase>
 <info>
 <keywords>
-ws
-libtest
+tunittest
 </keywords>
 </info>
 
-<reply>
-</reply>
-
 <client>
 <features>
-ws
+unittest
+TrackMemory
+!torture
 </features>
-<command>
-ws://%HOSTIP/%TESTNUMBER
-</command>
-
 <name>
-ws PONG queued while send buffer is blocked, oversized offset frame
+Preserve the output name on allocation failure
 </name>
 </client>
 
 <verify>
-<errorcode>
-0
-</errorcode>
+<stdout mode="text">
+</stdout>
 </verify>
-
 </testcase>

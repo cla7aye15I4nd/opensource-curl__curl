@@ -50,6 +50,12 @@ struct HdrCbData {
   bool honor_cd_filename;
 };
 
+#ifdef UNITTESTS
+struct per_transfer;
+UNITTEST bool set_filename(struct OutStruct *outs,
+                           struct per_transfer *per, char *filename);
+#endif
+
 int tool_write_headers(struct HdrCbData *hdrcbdata, FILE *stream);
 
 /*

@@ -282,34 +282,35 @@ static size_t save_etag(const char *etag_h, const char *endp,
         return CURL_WRITEFUNC_ERROR;
       curlx_free(per->etag);
       per->etag = etag;
+      curl_easy_getinfo(per->curl, CURLINFO_REDIRECT_COUNT,
+                        &per->etag_redirects);
     }
   }
   return 0; /* ok */
 }
 
-static bool set_filename(struct OutStruct *outs,
-                         struct per_transfer *per, char *filename)
+UNITTEST bool set_filename(struct OutStruct *outs,
+                           struct per_transfer *per, char *filename)
 {
   if(outs->stream) {
     /* indication of problem, get out! */
     curlx_free(filename);
     return FALSE;
   }
-  if(outs->alloc_filename)
-    curlx_safefree(outs->filename);
-
   if(per->config->output_dir) {
     char *f = curl_maprintf("%s/%s", per->config->output_dir, filename);
     curlx_free(filename);
     if(!f)
       return FALSE;
-    outs->filename = curlx_strdup(f);
+    filename = curlx_strdup(f);
     curl_free(f);
-    if(!outs->filename)
+    if(!filename)
       return FALSE;
   }
-  else
-    outs->filename = filename;
+  if(outs->alloc_filename)
+    curlx_free(outs->filename);
+  outs->filename = filename;
+  outs->alloc_filename = TRUE;
   return TRUE;
 }
 
@@ -494,7 +495,8 @@ size_t tool_header_cb(char *ptr, size_t size, size_t nmemb, void *userdata)
 
   if(hdrcbdata->config->show_headers && !outs->out_null &&
      (per->out_scheme == proto_http || per->out_scheme == proto_https ||
-      per->out_scheme == proto_rtsp || per->out_scheme == proto_file)) {
+      per->out_scheme == proto_rtsp || per->out_scheme == proto_rtsps ||
+      per->out_scheme == proto_file)) {
     /* bold headers only for selected protocols */
     const char *value = NULL;
 
