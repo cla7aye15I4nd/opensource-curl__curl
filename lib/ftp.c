@@ -690,7 +690,8 @@ static CURLcode getftpresponse(struct Curl_easy *data,
      *
      */
 
-    if(curlx_dyn_len(&pp->recvbuf) && (cache_skip < 2)) {
+    if(curlx_dyn_len(&pp->recvbuf) && (cache_skip < 2) &&
+       !Curl_pp_needs_flush(data, pp)) {
       /*
        * There is a cache left since before. We then skipping the wait for
        * socket action, unless this is the same cache like the previous round
@@ -698,10 +699,24 @@ static CURLcode getftpresponse(struct Curl_easy *data,
        * wait for more data anyway.
        */
     }
-    else if(!Curl_conn_data_pending(data)) {
-      curl_socket_t wsock = Curl_pp_needs_flush(data, pp) ?
-        sockfd : CURL_SOCKET_BAD;
-      int ev = Curl_socket_check(sockfd, wsock, interval_ms);
+    else if(Curl_pp_needs_flush(data, pp) || !Curl_conn_data_pending(data)) {
+      int ev;
+      if(Curl_pp_needs_flush(data, pp)) {
+        /* Ignore early FTP replies, but let the control filters request
+           input when a TLS write needs it. */
+        struct Curl_cfilter *cf = pp->io_user_data;
+        struct easy_pollset ps;
+        Curl_pollset_init(&ps);
+        result = Curl_pp_pollset(data, pp, &ps);
+        if(!result)
+          result = Curl_conn_cf_adjust_pollset(cf->next, data, &ps);
+        ev = result ? -1 : Curl_pollset_poll(data, &ps, interval_ms);
+        Curl_pollset_cleanup(&ps);
+        if(result)
+          return result;
+      }
+      else
+        ev = SOCKET_READABLE(sockfd, interval_ms);
       if(ev < 0) {
         failf(data, "FTP response aborted due to select/poll error: %d",
               SOCKERRNO);
@@ -717,6 +732,8 @@ static CURLcode getftpresponse(struct Curl_easy *data,
       result = Curl_pp_flushsend(data, pp);
       if(result)
         break;
+      if(Curl_pp_needs_flush(data, pp))
+        continue; /* do not read a reply before the command is sent */
     }
 
     result = ftp_readresp(data, ftpc, pp, ftpcodep, &nread);
@@ -1661,7 +1678,7 @@ static CURLcode ftp_state_ul_setup(struct Curl_easy *data,
        3. pass file-size number of bytes in the source file
        4. lower the infilesize counter */
     /* => transfer as usual */
-    int seekerr = CURL_SEEKFUNC_OK;
+    int seekerr = CURL_SEEKFUNC_CANTSEEK;
 
     if(data->state.resume_from < 0) {
       /* Got no given size to start from, figure it out */
@@ -1669,6 +1686,12 @@ static CURLcode ftp_state_ul_setup(struct Curl_easy *data,
       if(!result)
         ftp_state(data, ftpc, FTP_STOR_SIZE);
       return result;
+    }
+
+    if(data->state.infilesize != -1 &&
+       data->state.resume_from > data->state.infilesize) {
+      failf(data, "Resume point beyond source size");
+      return CURLE_BAD_DOWNLOAD_RESUME;
     }
 
     /* enable append */
@@ -3763,8 +3786,11 @@ static CURLcode ftp_done(struct Curl_easy *data, CURLcode status,
   ftpc->dont_check = FALSE;
 
   /* Send any post-transfer QUOTE strings? */
-  if(!status && !result && !premature && data->set.a.postquote)
+  if(!status && !result && !premature && data->set.a.postquote) {
     result = ftp_sendquote(data, ftpc, data->set.a.postquote);
+    if(result && Curl_pp_needs_flush(data, &ftpc->pp))
+      connclose(data->conn); /* a command is left partly sent */
+  }
   CURL_TRC_FTP(data, "[%s] done, result=%d", FTP_CSTATE(ftpc), (int)result);
   return result;
 }
