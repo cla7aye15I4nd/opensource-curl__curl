@@ -1,0 +1,164 @@
+AddressSanitizer excerpts from the curl CLI with libssh2 a312b43
+Apple Clang 21, macOS arm64, -O0 -g -fsanitize=address,undefined
+Process IDs, addresses and unrelated frames omitted. Frame numbers preserved.
+
+[duplicate]
+ERROR: AddressSanitizer: heap-buffer-overflow
+WRITE of size 12
+    #1 in _libssh2_key_sign_algorithm userauth.c:1432
+    #2 in _libssh2_userauth_publickey userauth.c:1581
+    #3 in userauth_publickey_fromfile userauth.c:2004
+    #4 in libssh2_userauth_publickey_fromfile_ex userauth.c:2061
+    #5 in ssh_state_auth_pkey libssh2.c:1538
+    #6 in ssh_statemachine libssh2.c:2982
+    #7 in ssh_multi_statemach libssh2.c:3245
+    #8 in protocol_connecting multi.c:1870
+    #9 in mstate_process_protoconnecting multi.c:2410
+
+[stderr]
+ERROR: AddressSanitizer: heap-use-after-free
+READ of size 1
+    #0 in _libssh2_packet_add packet.c:642
+    #1 in fullpacket transport.c:329
+    #2 in _libssh2_transport_read transport.c:872
+    #3 in _libssh2_channel_read channel.c:2112
+    #4 in sftp_packet_read sftp.c:301
+    #5 in sftp_packet_require sftp.c:526
+    #6 in sftp_init sftp.c:929
+    #7 in libssh2_sftp_init sftp.c:1047
+    #8 in ssh_state_sftp_init libssh2.c:1791
+    #9 in ssh_statemachine libssh2.c:3026
+freed by thread T0 here:
+    #1 in my_libssh2_free libssh2.c:251
+    #2 in _libssh2_packet_add packet.c:998
+    #3 in fullpacket transport.c:329
+previously allocated by thread T0 here:
+    #1 in my_libssh2_malloc libssh2.c:238
+    #2 in _libssh2_transport_read transport.c:671
+    #3 in _libssh2_channel_read channel.c:2112
+
+[realpath]
+ERROR: AddressSanitizer: heap-buffer-overflow
+READ of size 600
+    #1 in sftp_symlink sftp.c:3924
+    #2 in libssh2_sftp_symlink_ex sftp.c:3946
+    #3 in ssh_state_sftp_realpath libssh2.c:1819
+    #4 in ssh_statemachine libssh2.c:3030
+    #5 in ssh_multi_statemach libssh2.c:3245
+    #6 in protocol_connecting multi.c:1870
+    #7 in mstate_process_protoconnecting multi.c:2410
+    #8 in multi_runsingle multi.c:2700
+    #9 in multi_perform multi.c:2850
+
+[status]
+ERROR: AddressSanitizer: attempting double-free
+    #1 in my_libssh2_free libssh2.c:251
+    #2 in sftp_open sftp.c:1311
+    #3 in libssh2_sftp_open_ex sftp.c:1373
+    #4 in ssh_state_sftp_download_init libssh2.c:2429
+    #5 in ssh_statemachine libssh2.c:3130
+    #6 in ssh_multi_statemach libssh2.c:3245
+    #7 in sftp_doing libssh2.c:3863
+    #8 in protocol_doing multi.c:1890
+    #9 in mstate_process_doing multi.c:2419
+freed by thread T0 here:
+    #1 in my_libssh2_free libssh2.c:251
+    #2 in sftp_open sftp.c:1281
+    #3 in libssh2_sftp_open_ex sftp.c:1373
+previously allocated by thread T0 here:
+    #1 in my_libssh2_malloc libssh2.c:238
+    #2 in sftp_packet_read sftp.c:344
+    #3 in sftp_packet_requirev sftp.c:586
+
+[mkdir]
+ERROR: AddressSanitizer: attempting double-free
+    #1 in my_libssh2_free libssh2.c:251
+    #2 in sftp_shutdown sftp.c:1095
+    #3 in libssh2_sftp_shutdown sftp.c:1134
+    #4 in ssh_state_sftp_shutdown libssh2.c:2403
+    #5 in ssh_statemachine libssh2.c:3142
+    #6 in ssh_block_statemach libssh2.c:3267
+    #7 in sftp_disconnect libssh2.c:3887
+    #8 in cshutdn_run_conn_handler cshutdn.c:107
+    #9 in cshutdn_run_once cshutdn.c:190
+freed by thread T0 here:
+    #1 in my_libssh2_free libssh2.c:251
+    #2 in sftp_mkdir sftp.c:3484
+    #3 in libssh2_sftp_mkdir_ex sftp.c:3538
+previously allocated by thread T0 here:
+    #1 in my_libssh2_malloc libssh2.c:238
+    #2 in sftp_mkdir sftp.c:3455
+    #3 in libssh2_sftp_mkdir_ex sftp.c:3538
+
+[scp]
+ERROR: AddressSanitizer: heap-buffer-overflow
+READ of size 4105
+    #1 in _libssh2_transport_send transport.c:1107
+    #2 in _libssh2_channel_write channel.c:2435
+    #3 in scp_send scp.c:1067
+    #4 in libssh2_scp_send64 scp.c:1182
+    #5 in ssh_state_scp_upload_init libssh2.c:2462
+    #6 in ssh_statemachine libssh2.c:3150
+    #7 in ssh_multi_statemach libssh2.c:3245
+    #8 in scp_doing libssh2.c:3642
+    #9 in protocol_doing multi.c:1890
+
+[agent]
+ERROR: AddressSanitizer: heap-buffer-overflow
+WRITE of size 34
+    #1 in plain_method userauth.c:1298
+    #2 in agent_sign agent.c:556
+    #3 in _libssh2_userauth_publickey userauth.c:1748
+    #4 in libssh2_agent_userauth agent.c:901
+    #5 in ssh_state_auth_agent libssh2.c:1689
+    #6 in ssh_statemachine libssh2.c:3010
+    #7 in ssh_multi_statemach libssh2.c:3245
+    #8 in protocol_connecting multi.c:1870
+    #9 in mstate_process_protoconnecting multi.c:2410
+
+[keyend]
+ERROR: AddressSanitizer: heap-buffer-overflow
+READ of size 12
+    #1 in _libssh2_pub_priv_openssh_keyfile openssl.c:4584
+    #2 in _libssh2_pub_priv_keyfile openssl.c:4672
+    #3 in userauth_publickey_fromfile userauth.c:1992
+    #4 in libssh2_userauth_publickey_fromfile_ex userauth.c:2061
+    #5 in ssh_state_auth_pkey libssh2.c:1538
+    #6 in ssh_statemachine libssh2.c:2982
+    #7 in ssh_multi_statemach libssh2.c:3245
+    #8 in protocol_connecting multi.c:1870
+    #9 in mstate_process_protoconnecting multi.c:2410
+
+[keykdf]
+ERROR: AddressSanitizer: heap-use-after-free
+WRITE of size 48
+    #2 in _libssh2_openssh_pem_parse_data pem.c:710
+    #3 in _libssh2_openssh_pem_parse pem.c:783
+    #4 in _libssh2_pub_priv_openssh_keyfile openssl.c:4557
+    #5 in _libssh2_pub_priv_keyfile openssl.c:4672
+    #6 in userauth_publickey_fromfile userauth.c:1992
+    #7 in libssh2_userauth_publickey_fromfile_ex userauth.c:2061
+    #8 in ssh_state_auth_pkey libssh2.c:1538
+    #9 in ssh_statemachine libssh2.c:2982
+freed by thread T0 here:
+    #1 in my_libssh2_free libssh2.c:251
+    #2 in _libssh2_openssh_pem_parse_data pem.c:557
+    #3 in _libssh2_openssh_pem_parse pem.c:783
+previously allocated by thread T0 here:
+    #1 in my_libssh2_malloc libssh2.c:238
+    #2 in _libssh2_calloc misc.c:766
+    #3 in _libssh2_openssh_pem_parse_data pem.c:545
+
+[alloc]
+test allocation failed
+ERROR: AddressSanitizer: SEGV
+Hint: address points to the zero page.
+    #1 in _libssh2_store_str misc.c:295
+    #2 in _libssh2_userauth_publickey userauth.c:1639
+    #3 in userauth_publickey_fromfile userauth.c:2005
+    #4 in libssh2_userauth_publickey_fromfile_ex userauth.c:2062
+    #5 in ssh_state_auth_pkey libssh2.c:1538
+    #6 in ssh_statemachine libssh2.c:2982
+    #7 in ssh_multi_statemach libssh2.c:3245
+    #8 in protocol_connecting multi.c:1870
+    #9 in mstate_process_protoconnecting multi.c:2410
