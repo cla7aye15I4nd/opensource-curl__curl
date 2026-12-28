@@ -1304,6 +1304,7 @@ static bool follow_switch_get(struct Curl_easy *data)
   return FALSE;
 }
 
+/* @unittest 3237 */
 CURLcode Curl_http_follow(struct Curl_easy *data, const char *newurl,
                           followtype type)
 {

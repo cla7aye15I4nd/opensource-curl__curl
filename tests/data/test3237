@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+unittest
+HTTP
+</keywords>
+</info>
+
+<client>
+<features>
+unittest
+</features>
+<name>
+HTTP redirect count exceeds 65535 in unlimited mode
+</name>
+</client>
+</testcase>
