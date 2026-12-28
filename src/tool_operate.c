@@ -1981,6 +1981,11 @@ static CURLcode parallel_event(struct parastate *s)
 
   uv.s = s;
   uv.loop = uv_default_loop();
+  if(!uv.loop) {
+    errorf("Failed to initialize the libuv event loop");
+    curl_multi_cleanup(s->multi);
+    return CURLE_FAILED_INIT;
+  }
   uv_timer_init(uv.loop, &uv.timeout);
   uv_timer_init(uv.loop, &uv.retry);
   uv.timeout.data = &uv;
