@@ -342,6 +342,7 @@ CURLcode Curl_headers_push(struct Curl_easy *data, const char *header,
   char *value = NULL;
   char *name = NULL;
   struct Curl_header_store *hs;
+  char *buffer;
   CURLcode result = CURLE_OUT_OF_MEMORY;
   const size_t ilen = hlen;
 
@@ -373,13 +374,14 @@ CURLcode Curl_headers_push(struct Curl_easy *data, const char *header,
     return CURLE_TOO_LARGE;
   }
 
-  hs = curlx_calloc(1, sizeof(*hs) + hlen);
+  hs = curlx_calloc(1, sizeof(*hs) + hlen + 1);
   if(!hs)
     return CURLE_OUT_OF_MEMORY;
-  memcpy(hs->buffer, header, hlen);
-  hs->buffer[hlen] = 0; /* null-terminate */
+  /* Store the header after hs, with a zero byte from calloc. */
+  buffer = (char *)(hs + 1);
+  memcpy(buffer, header, hlen);
 
-  result = namevalue(hs->buffer, hlen, type, &name, &value);
+  result = namevalue(buffer, hlen, type, &name, &value);
   if(!result) {
     hs->name = name;
     hs->value = value;

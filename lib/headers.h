@@ -29,13 +29,12 @@
 
 struct Curl_header_store {
   struct Curl_llist_node node;
-  char *name; /* points into 'buffer' */
-  char *value; /* points into 'buffer' */
+  char *name; /* points into storage following this struct */
+  char *value; /* points into storage following this struct */
   size_t nh_amount; /* cached amount for curl_easy_nextheader() */
   size_t nh_index; /* cached index for curl_easy_nextheader() */
   int request; /* 0 is the first request, then 1.. 2.. */
   unsigned char type; /* CURLH_* defines */
-  char buffer[1]; /* this is the raw header blob */
 };
 
 /*
