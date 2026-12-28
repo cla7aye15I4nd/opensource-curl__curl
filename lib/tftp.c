@@ -62,6 +62,7 @@
 #include "curlx/strerr.h"
 #include "curlx/strparse.h"
 #include "curlx/strcopy.h"
+#include "curlx/timeval.h"
 
 /* RFC2348 allows the block size to be negotiated */
 #define TFTP_BLKSIZE_DEFAULT 512
@@ -132,7 +133,7 @@ struct tftp_conn {
   int             retries;
   int             retry_time;
   int             retry_max;
-  time_t          rx_time;
+  struct curltime rx_time;
   curl_socklen_t  remote_addrlen;
   int             rbytes;
   size_t          sbytes;
@@ -195,7 +196,7 @@ static CURLcode tftp_set_timeouts(struct tftp_conn *state)
         (int)state->state, timeout_ms, state->retry_time, state->retry_max);
 
   /* init RX time */
-  state->rx_time = time(NULL);
+  state->rx_time = *Curl_pgrs_now(state->data);
 
   return CURLE_OK;
 }
@@ -410,7 +411,7 @@ static CURLcode tftp_tx(struct tftp_conn *state, tftp_event_t event)
       }
       /* This is the expected packet. Reset the counters and send the next
          block */
-      state->rx_time = time(NULL);
+      state->rx_time = *Curl_pgrs_now(state->data);
       state->awaiting_ack1 = FALSE;
       state->block++;
     }
@@ -572,7 +573,7 @@ static CURLcode tftp_rx(struct tftp_conn *state, tftp_event_t event)
     else {
       state->state = TFTP_STATE_RX;
     }
-    state->rx_time = time(NULL);
+    state->rx_time = *Curl_pgrs_now(state->data);
     break;
 
   case TFTP_EVENT_OACK:
@@ -592,7 +593,7 @@ static CURLcode tftp_rx(struct tftp_conn *state, tftp_event_t event)
 
     /* we are ready to RX data */
     state->state = TFTP_STATE_RX;
-    state->rx_time = time(NULL);
+    state->rx_time = *Curl_pgrs_now(state->data);
     break;
 
   case TFTP_EVENT_TIMEOUT:
@@ -886,7 +887,7 @@ static CURLcode tftp_state_machine(struct tftp_conn *state,
     if(event == TFTP_EVENT_OACK) {
       if(!state->awaiting_ack1)
         break;
-      state->rx_time = time(NULL);
+      state->rx_time = *Curl_pgrs_now(state->data);
       event = TFTP_EVENT_TIMEOUT;
     }
     result = tftp_tx(state, event);
@@ -1158,7 +1159,7 @@ static CURLcode tftp_receive_packet(struct Curl_easy *data,
 static timediff_t tftp_state_timeout(struct tftp_conn *state,
                                      tftp_event_t *event)
 {
-  time_t current;
+  const struct curltime *current;
   timediff_t timeout_ms;
 
   if(event)
@@ -1170,11 +1171,13 @@ static timediff_t tftp_state_timeout(struct tftp_conn *state,
     state->state = TFTP_STATE_FIN;
     return timeout_ms;
   }
-  current = time(NULL);
-  if(current > state->rx_time + state->retry_time) {
+  /* Compare elapsed time without adding the retry interval to time_t. */
+  current = Curl_pgrs_now(state->data);
+  if(curlx_ptimediff_ms(current, &state->rx_time) >=
+     (timediff_t)state->retry_time * 1000) {
     if(event)
       *event = TFTP_EVENT_TIMEOUT;
-    state->rx_time = time(NULL); /* update even though we received nothing */
+    state->rx_time = *current;
   }
 
   return timeout_ms;
