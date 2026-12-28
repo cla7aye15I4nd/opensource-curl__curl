@@ -1910,6 +1910,8 @@ static struct contextuv *create_context(curl_socket_t sockfd,
 {
   struct contextuv *c = curlx_malloc(sizeof(*c));
 
+  if(!c)
+    return NULL;
   c->sockfd = sockfd;
   c->uv = uv;
 
@@ -1948,6 +1950,10 @@ static int cb_socket(CURL *easy, curl_socket_t s, int action,
   case CURL_POLL_OUT:
   case CURL_POLL_INOUT:
     c = socketp ? (struct contextuv *)socketp : create_context(s, uv);
+    if(!c) {
+      uv->s->mcode = CURLM_OUT_OF_MEMORY;
+      return -1;
+    }
 
     curl_multi_assign(uv->s->multi, s, c);
 
