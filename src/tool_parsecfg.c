@@ -381,7 +381,7 @@ static bool get_line(FILE *input, struct dynbuf *buf, bool *error)
  * Returns a line from the given file. Every line is null-terminated (no
  * newline). Skips #-commented and space/tabs-only lines automatically.
  * If lineno is not NULL, it is increased for every line read, including the
- * skipped ones.
+ * skipped ones, up to INT_MAX.
  */
 bool my_get_line(FILE *input, struct dynbuf *buf, bool *error, int *lineno)
 {
@@ -390,7 +390,7 @@ bool my_get_line(FILE *input, struct dynbuf *buf, bool *error, int *lineno)
     retcode = get_line(input, buf, error);
     if(!*error && retcode) {
       size_t len = curlx_dyn_len(buf);
-      if(lineno)
+      if(lineno && (*lineno < INT_MAX))
         (*lineno)++;
       if(len) {
         const char *line = curlx_dyn_ptr(buf);
