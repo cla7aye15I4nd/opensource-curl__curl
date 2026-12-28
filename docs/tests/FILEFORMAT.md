@@ -560,6 +560,7 @@ Features testable here are:
 - `parsedate`
 - `proxy`
 - `PSL`
+- `quiche`
 - `rustls`
 - `Schannel`
 - `shuffle-dns`

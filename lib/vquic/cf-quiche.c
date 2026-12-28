@@ -92,6 +92,7 @@ struct cf_quiche_ctx {
   struct bufq writebuf;              /* temp buffer for writing bodies */
   curl_off_t data_recvd;
   BIT(initialized);
+  BIT(ssl_handed_off);
   BIT(goaway);                       /* got GOAWAY from server */
   BIT(x509_store_setup);             /* if x509 store has been set up */
   BIT(shutdown_started);             /* queued shutdown packets */
@@ -134,8 +135,8 @@ static CURLcode cf_quiche_ctx_init(struct cf_quiche_ctx *ctx,
 static void cf_quiche_ctx_free(struct cf_quiche_ctx *ctx)
 {
   if(ctx && ctx->initialized) {
-    /* quiche freed it */
-    ctx->tls.ossl.ssl = NULL;
+    if(ctx->ssl_handed_off)
+      ctx->tls.ossl.ssl = NULL;
     Curl_vquic_tls_cleanup(&ctx->tls);
     Curl_ssl_peer_cleanup(&ctx->ssl_peer);
     Curl_vquic_ctx_free(&ctx->q);
@@ -1378,6 +1379,9 @@ static CURLcode cf_quiche_ctx_open(struct Curl_cfilter *cf,
   if(rv == -1)
     return CURLE_QUIC_CONNECT_ERROR;
 
+  /* quiche takes ownership of the SSL even if it fails to create the
+     connection. Keep the borrowed pointer for peer verification. */
+  ctx->ssl_handed_off = TRUE;
   ctx->qconn = quiche_conn_new_with_tls((const uint8_t *)ctx->scid,
                                         sizeof(ctx->scid), NULL, 0,
                                         (struct sockaddr *)&ctx->q.local_addr,
