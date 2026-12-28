@@ -52,6 +52,8 @@ static CURLcode test_unit3903(const char *arg)
   fail_unless(fstrs, "could not alloc fstrs");
   if(!fstrs)
     goto out;
+  fail_unless((void *)fstrs->strs == (void *)(fstrs + 1),
+              "descriptor array must follow the header");
   curl_mfprintf(stderr, "fstrs count %zu\n", Curl_frzn_strs_count(fstrs));
   fail_unless(Curl_frzn_strs_count(fstrs) == 3,
                         "fstrs count not correct");
@@ -69,6 +71,8 @@ static CURLcode test_unit3903(const char *arg)
   fail_unless(fstrs2, "could not alloc fstrs2");
   if(!fstrs2)
     goto out;
+  fail_unless((void *)fstrs2->strs == (void *)(fstrs2 + 1),
+              "descriptor array must follow the header");
   curl_mfprintf(stderr, "fstrs2 count %zu\n", Curl_frzn_strs_count(fstrs2));
   fail_unless(Curl_frzn_strs_count(fstrs2) == Curl_frzn_strs_count(fstrs),
                         "fstrs2 count not correct");

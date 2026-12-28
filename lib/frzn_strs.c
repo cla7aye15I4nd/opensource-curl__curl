@@ -73,7 +73,9 @@ struct Curl_frzn_strs *Curl_frzn_strs_from_slist(struct curl_slist *src)
 
   if(n > UINT32_MAX)
     return NULL;
-  meta_len = sizeof(*fstrs) + (n ? ((n - 1) * sizeof(struct Curl_str)) : 0);
+  if(n > (SIZE_MAX - sizeof(*fstrs)) / sizeof(struct Curl_str))
+    return NULL;
+  meta_len = sizeof(*fstrs) + n * sizeof(struct Curl_str);
   if((SIZE_MAX - all_str_lens) <= meta_len)
     return NULL;
 
@@ -81,7 +83,7 @@ struct Curl_frzn_strs *Curl_frzn_strs_from_slist(struct curl_slist *src)
   if(!fstrs)
     return NULL;
 
-  fstrs->strs = &fstrs->s;
+  fstrs->strs = (struct Curl_str *)(void *)(fstrs + 1);
   fstrs->n = n;
   cdest = (char *)fstrs + meta_len;
   for(l = src, i = 0; l && (i < n); l = l->next, ++i) {
@@ -114,7 +116,9 @@ static struct Curl_frzn_strs *frzn_strs_dup(struct Curl_frzn_strs *src,
     all_str_lens += olen + 1; /* incl. 0 */
   }
 
-  meta_len = sizeof(*fstrs) + ((n - 1) * sizeof(struct Curl_str));
+  if(n > (SIZE_MAX - sizeof(*fstrs)) / sizeof(struct Curl_str))
+    return NULL;
+  meta_len = sizeof(*fstrs) + n * sizeof(struct Curl_str);
   if((SIZE_MAX - all_str_lens) <= meta_len)
     return NULL;
 
@@ -122,7 +126,7 @@ static struct Curl_frzn_strs *frzn_strs_dup(struct Curl_frzn_strs *src,
   if(!fstrs)
     return NULL;
 
-  fstrs->strs = &fstrs->s;
+  fstrs->strs = (struct Curl_str *)(void *)(fstrs + 1);
   fstrs->n = n;
   cdest = (char *)fstrs + meta_len;
   for(i = 0; src && i < src->n; ++i) {

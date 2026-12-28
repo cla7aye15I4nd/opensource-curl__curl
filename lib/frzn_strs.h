@@ -27,11 +27,9 @@
 #include "curlx/strparse.h"
 
 struct Curl_frzn_strs {
+  /* An array of n descriptors follows the header, then the strings. */
   struct Curl_str *strs;
   size_t n;
-  /* pointers and the characters themselves allocated
-   * together with this struct. */
-  struct Curl_str s;
 };
 
 #define Curl_frzn_strs_count(fstrs) \
