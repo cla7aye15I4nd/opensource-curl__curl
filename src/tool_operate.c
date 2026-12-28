@@ -2325,12 +2325,14 @@ static CURLcode serial_transfers(CURLSH *share)
 
       if(global->test_duphandle) {
         CURL *dup = curl_easy_duphandle(per->curl);
-        curl_easy_cleanup(per->curl);
-        per->curl = dup;
         if(!dup) {
+          /* Keep the original handle so post_per_transfer() can clean up
+             resources retained for a retry. */
           result = CURLE_OUT_OF_MEMORY;
           break;
         }
+        curl_easy_cleanup(per->curl);
+        per->curl = dup;
         /* a duplicate needs the share re-added */
         (void)curl_easy_setopt(per->curl, CURLOPT_SHARE, share);
       }

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+HTTP
+HTTP GET
+--remote-header-name
+retry
+</keywords>
+</info>
+
+<reply>
+<data crlf="headers" nocheck="yes">
+HTTP/1.1 200 OK swsclose swsbounce
+Content-Disposition: attachment; filename="out%TESTNUMBER"
+Content-Length: 10
+Connection: close
+
+short
+</data>
+<data1 crlf="headers" nocheck="yes">
+HTTP/1.1 200 OK
+Content-Length: 5
+Connection: close
+
+data
+</data1>
+</reply>
+
+<client>
+<features>
+Debug
+</features>
+<server>
+http
+</server>
+<name>
+Retry with a server-selected filename and a duplicated easy handle
+</name>
+<command option="no-output,no-include">
+--test-duphandle -OJ --output-dir %LOGDIR --retry 1 --retry-all-errors --retry-delay 0.001 http://%HOSTIP:%HTTPPORT/%TESTNUMBER
+</command>
+</client>
+
+<verify>
+<protocol crlf="headers">
+GET /%TESTNUMBER HTTP/1.1
+Host: %HOSTIP:%HTTPPORT
+User-Agent: curl/%VERSION
+Accept: */*
+
+GET /%TESTNUMBER HTTP/1.1
+Host: %HOSTIP:%HTTPPORT
+User-Agent: curl/%VERSION
+Accept: */*
+
+</protocol>
+<file name="%LOGDIR/out%TESTNUMBER">
+data
+</file>
+</verify>
+</testcase>
