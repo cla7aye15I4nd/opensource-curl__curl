@@ -556,11 +556,12 @@ static CURLcode file_send_headers(struct Curl_easy *data,
   /* format: "Tue, 15 Nov 1994 12:45:26 GMT" */
   headerlen =
     curl_msnprintf(header, sizeof(header),
-                   "Last-Modified: %s, %02d %s %4d %02d:%02d:%02d GMT\r\n",
+                   "Last-Modified: %s, %02d %s %4" FMT_OFF_T
+                   " %02d:%02d:%02d GMT\r\n",
                    Curl_wkday[tm->tm_wday ? tm->tm_wday - 1 : 6],
                    tm->tm_mday,
                    Curl_month[tm->tm_mon],
-                   tm->tm_year + 1900,
+                   (curl_off_t)tm->tm_year + 1900,
                    tm->tm_hour,
                    tm->tm_min,
                    tm->tm_sec);
