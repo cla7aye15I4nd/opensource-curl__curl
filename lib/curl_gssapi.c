@@ -79,11 +79,6 @@ enum min_err_code {
   STUB_GSS_LAST
 };
 
-/* libcurl is also passing this struct to these functions, which are not yet
- * stubbed:
- *   gss_unwrap()
- *   gss_wrap()
- */
 struct stub_gss_ctx_id_t_desc {
   enum { STUB_GSS_NONE, STUB_GSS_KRB5, STUB_GSS_NTLM1, STUB_GSS_NTLM3 } sent;
   int have_krb5;
@@ -121,7 +116,6 @@ static OM_uint32 stub_gss_init_sec_context(
   char *token = NULL;
   const char *creds = NULL;
 
-  (void)mech_type;
   (void)time_req;
   (void)input_chan_bindings;
   (void)actual_mech_type;
@@ -135,6 +129,11 @@ static OM_uint32 stub_gss_init_sec_context(
     *min = STUB_GSS_INVALID_ARGS;
     return GSS_S_FAILURE;
   }
+
+  /* Only Negotiate uses the stub throughout. SOCKS and SASL pass
+     Kerberos contexts to native GSS functions such as gss_unwrap(). */
+  if(mech_type != &Curl_spnego_mech_oid)
+    return GSS_S_BAD_MECH;
 
   creds = getenv("CURL_STUB_GSS_CREDS");
   if(!creds || strlen(creds) >= sizeof(ctx->creds)) {

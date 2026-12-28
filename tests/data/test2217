@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+SMTP
+SASL
+GSS-API
+</keywords>
+</info>
+
+<reply>
+<servercmd>
+AUTH GSSAPI
+REPLY AUTH 334 RA==
+</servercmd>
+</reply>
+
+<client>
+<server>
+smtp
+</server>
+<features>
+Debug
+GSS-API
+Kerberos
+!SSPI
+</features>
+<name>
+SMTP rejects Negotiate stub contexts for SASL GSSAPI
+</name>
+<setenv>
+CURL_STUB_GSS_CREDS=KRB5_Alice
+</setenv>
+<command>
+--sasl-ir --login-options AUTH=GSSAPI -u alice@example.com: smtp://%HOSTIP:%SMTPPORT/%TESTNUMBER
+</command>
+</client>
+
+<verify>
+<errorcode>
+94
+</errorcode>
+</verify>
+</testcase>
