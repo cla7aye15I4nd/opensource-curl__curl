@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+HTTP
+HTTP GET
+HTTP Negotiate auth (stub krb5)
+</keywords>
+</info>
+
+<reply>
+<data nocheck="yes" crlf="headers">
+HTTP/1.1 200 OK swsclose
+Content-Length: 0
+
+</data>
+</reply>
+
+<client>
+<server>
+http
+</server>
+<features>
+http
+GSS-API
+Debug
+</features>
+<name>
+Negotiate stub releases the target name when the token is too long
+</name>
+# The credentials fit by themselves but not with the target name.
+<setenv>
+CURL_STUB_GSS_CREDS=KRB5_%repeat[240 x A]%
+</setenv>
+<command>
+--negotiate http://%HOSTIP:%HTTPPORT/%TESTNUMBER
+</command>
+</client>
+
+<verify>
+<protocol crlf="headers">
+GET /%TESTNUMBER HTTP/1.1
+Host: %HOSTIP:%HTTPPORT
+User-Agent: curl/%VERSION
+Accept: */*
+
+</protocol>
+<errorcode>
+0
+</errorcode>
+</verify>
+</testcase>

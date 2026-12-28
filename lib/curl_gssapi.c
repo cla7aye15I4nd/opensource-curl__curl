@@ -264,6 +264,7 @@ static OM_uint32 stub_gss_init_sec_context(
     }
 
     if(strlen(creds) + target_desc.length + 5 >= sizeof(ctx->creds)) {
+      gss_release_buffer(&minor_status, &target_desc);
       Curl_gss_free(token);
       curlx_free(ctx);
       *min = STUB_GSS_NO_MEMORY;
