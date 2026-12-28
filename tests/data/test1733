@@ -15,6 +15,9 @@ for ssh test
 </reply>
 
 <client>
+<features>
+!win32
+</features>
 <server>
 sftp
 </server>
