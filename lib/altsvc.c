@@ -640,6 +640,7 @@ CURLcode Curl_altsvc_parse(struct Curl_easy *data,
 {
   struct altsvc *as;
   size_t entries = 0;
+  time_t secs;
   struct Curl_str alpn;
   const char *p;
 
@@ -663,6 +664,11 @@ CURLcode Curl_altsvc_parse(struct Curl_easy *data,
       return CURLE_OK;
     }
   }
+
+  /* Keep cached alternatives if we cannot determine the new expiry. */
+  secs = time(NULL);
+  if(secs == (time_t)-1)
+    return CURLE_OK;
 
   /* Not a standalone "clear", parse from start for alpn entries */
   for(p = value; *p;) {
@@ -715,10 +721,9 @@ CURLcode Curl_altsvc_parse(struct Curl_easy *data,
                            origin_alpnid, dstalpnid,
                            origin->port, dstport);
       if(as) {
-        time_t secs = time(NULL);
         /* The expires time also needs to take the Age: value (if any)
            into account. [See RFC 7838 section 3.1] */
-        if(maxage > (TIME_T_MAX - secs))
+        if(secs > TIME_T_MAX - maxage)
           as->expires = TIME_T_MAX;
         else
           as->expires = maxage + secs;

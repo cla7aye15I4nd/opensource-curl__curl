@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+HTTPS
+Alt-Svc
+</keywords>
+</info>
+
+<reply>
+<data crlf="headers">
+HTTP/1.1 200 OK
+Alt-Svc: h2=":8777"; ma=333
+Content-Length: 0
+
+</data>
+</reply>
+
+<client>
+<server>
+https
+</server>
+<features>
+alt-svc
+https
+</features>
+<name>
+Alt-Svc handles a positive lifetime when checking the expiry limit
+</name>
+# On time32 run with UBSan after 2038-01-19 03:14:07 UTC to
+# exercise the time() error path without a debug clock override.
+<command>
+-k --alt-svc %LOGDIR/alt%TESTNUMBER --resolve example.test:%HTTPSPORT:%HOSTIP https://example.test:%HTTPSPORT/%TESTNUMBER
+</command>
+</client>
+</testcase>

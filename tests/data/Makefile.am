@@ -2259,6 +2259,7 @@ TESTCASES = \
   test4272 \
   test4273 \
   test4274 \
+  test4275 \
   test4444 \
   test4644 \
   test4645 \
