@@ -1970,6 +1970,7 @@ TESTCASES = \
   test2287 \
   test2290 \
   test2298 \
+  test2299 \
   test2300 \
   test2301 \
   test2302 \

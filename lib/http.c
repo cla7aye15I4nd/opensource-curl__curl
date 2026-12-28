@@ -3381,9 +3381,10 @@ static CURLcode http_header_r(struct Curl_easy *data,
        get treated as a number */
     if(!Curl_getdate_capped(v, &date)) {
       time_t current = time(NULL);
-      if(date >= current)
-        /* convert date to number of seconds into the future */
-        retry_after = date - current;
+      /* An absolute date needs a working clock. Widen before subtracting
+         so the interval can exceed the range of a 32-bit time_t. */
+      if((current != (time_t)-1) && (date >= current))
+        retry_after = (curl_off_t)date - current;
     }
     else
       /* Try it as a decimal number, ignore errors */
