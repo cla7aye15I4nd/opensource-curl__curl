@@ -520,7 +520,8 @@ static void parse_maxage(struct tempcookie *co, struct Curl_str *val,
     *nowp = time(NULL);
   if(negative || !age)
     co->expires = 1; /* expire now */
-  else if(CURL_OFF_T_MAX - *nowp < age)
+  /* Subtract the positive age since time() can return -1. */
+  else if(*nowp > CURL_OFF_T_MAX - age)
     co->expires = CURL_OFF_T_MAX;
   else
     co->expires = age + *nowp;
