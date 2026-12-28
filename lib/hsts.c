@@ -316,9 +316,15 @@ CURLcode Curl_hsts_parse(struct hsts *h, const char *hostname,
     return CURLE_OK;
   }
 
-  if(CURL_OFF_T_MAX - now < expires)
-    /* would overflow, use maximum value */
-    expires = CURL_OFF_T_MAX;
+  /* Without a clock reading we cannot give the policy an expiry.
+     Leave existing entries alone instead of writing a date in 1970. */
+  if(now == (time_t)-1)
+    return CURLE_OK;
+
+  /* Both the cache file and the write callback use time_t for UTC
+     conversion. TIME_T_MAX is reserved for "unlimited" on reload. */
+  if(now >= TIME_T_MAX - expires)
+    expires = TIME_T_MAX - 1;
   else
     expires += now;
 
