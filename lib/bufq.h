@@ -32,13 +32,9 @@
  */
 struct buf_chunk {
   struct buf_chunk *next;  /* to keep it in a list */
-  size_t dlen;             /* the amount of allocated x.data[] */
+  size_t dlen;             /* byte capacity following this struct */
   size_t r_offset;         /* first unread bytes */
   size_t w_offset;         /* one after last written byte */
-  union {
-    uint8_t data[1];       /* the buffer for `dlen` bytes */
-    void *dummy;           /* alignment */
-  } x;
 };
 
 /**

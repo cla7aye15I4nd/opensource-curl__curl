@@ -49,7 +49,7 @@ static void chunk_reset(struct buf_chunk *chunk)
 static size_t chunk_append(struct buf_chunk *chunk,
                            const uint8_t *buf, size_t len)
 {
-  uint8_t *p = &chunk->x.data[chunk->w_offset];
+  uint8_t *p = (uint8_t *)(chunk + 1) + chunk->w_offset;
   size_t n = chunk->dlen - chunk->w_offset;
   DEBUGASSERT(chunk->dlen >= chunk->w_offset);
   if(n) {
@@ -63,7 +63,7 @@ static size_t chunk_append(struct buf_chunk *chunk,
 static size_t chunk_read(struct buf_chunk *chunk,
                          uint8_t *buf, size_t len)
 {
-  uint8_t *p = &chunk->x.data[chunk->r_offset];
+  uint8_t *p = (uint8_t *)(chunk + 1) + chunk->r_offset;
   size_t n = chunk->w_offset - chunk->r_offset;
   DEBUGASSERT(chunk->w_offset >= chunk->r_offset);
   if(!n) {
@@ -85,7 +85,7 @@ static CURLcode chunk_slurpn(struct buf_chunk *chunk, size_t max_len,
                              Curl_bufq_reader *reader,
                              void *reader_ctx, size_t *pnread)
 {
-  uint8_t *p = &chunk->x.data[chunk->w_offset];
+  uint8_t *p = (uint8_t *)(chunk + 1) + chunk->w_offset;
   size_t n = chunk->dlen - chunk->w_offset; /* free amount */
   CURLcode result;
 
@@ -107,7 +107,7 @@ static void chunk_peek(const struct buf_chunk *chunk,
                        const uint8_t **pbuf, size_t *plen)
 {
   DEBUGASSERT(chunk->w_offset >= chunk->r_offset);
-  *pbuf = &chunk->x.data[chunk->r_offset];
+  *pbuf = (const uint8_t *)(chunk + 1) + chunk->r_offset;
   *plen = chunk->w_offset - chunk->r_offset;
 }
 
@@ -116,7 +116,7 @@ static void chunk_peek_at(const struct buf_chunk *chunk, size_t offset,
 {
   offset += chunk->r_offset;
   DEBUGASSERT(chunk->w_offset >= offset);
-  *pbuf = &chunk->x.data[offset];
+  *pbuf = (const uint8_t *)(chunk + 1) + offset;
   *plen = chunk->w_offset - offset;
 }
 
