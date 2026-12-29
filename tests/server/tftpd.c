@@ -1219,7 +1219,9 @@ static int test_tftpd(int argc, const char **argv)
     else
 #endif
       fromlen = sizeof(from.sa4);
-    n = (ssize_t)recvfrom(sock, &trsbuf.storage[0], sizeof(trsbuf.storage), 0,
+    /* leave room for a null-terminator after the request */
+    n = (ssize_t)recvfrom(sock, &trsbuf.storage[0],
+                          sizeof(trsbuf.storage) - 1, 0,
                           &from.sa, &fromlen);
     if(got_exit_signal)
       break;
@@ -1228,6 +1230,7 @@ static int test_tftpd(int argc, const char **argv)
       result = 3;
       break;
     }
+    trsbuf.storage[n] = '\0';
 
     set_advisor_read_lock(loglockfile);
     serverlogslocked = 1;
