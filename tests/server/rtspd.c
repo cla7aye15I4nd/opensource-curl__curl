@@ -601,14 +601,14 @@ static int rtspd_get_request(curl_socket_t sock, struct rtspd_httprequest *req)
       pipereq_length = 0;
     }
     else {
+      size_t left = sizeof(req->reqbuf) - 1 - req->offset;
       if(req->skip)
         /* we are instructed to not read the entire thing, so we make sure to
            only read what we are supposed to and NOT read the entire thing the
            client wants to send! */
-        got = sread(sock, reqbuf + req->offset, req->cl);
+        got = sread(sock, reqbuf + req->offset, CURLMIN(req->cl, left));
       else
-        got = sread(sock, reqbuf + req->offset,
-                    sizeof(req->reqbuf) - 1 - req->offset);
+        got = sread(sock, reqbuf + req->offset, left);
     }
     if(got_exit_signal)
       return 1;
