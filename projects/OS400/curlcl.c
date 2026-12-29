@@ -84,6 +84,12 @@ static int parse_command_line(const char *cmdargs, size_t len, size_t *argc,
       continue;
     }
 
+    /* Check for quoting start. */
+    if(!quote && (c == '\'' || c == '"')) {
+      quote = c;
+      continue;
+    }
+
     /* Check for backslash-escaping. */
     if(quote != '\'' && c == '\\') {
       if(cmdargs >= endline) {
