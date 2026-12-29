@@ -450,6 +450,11 @@ static bool fixedheader(curl_socket_t fd,
   /* if the length byte has the top bit set, get the next one too */
   i = 1;
   while(buffer[i] & 0x80) {
+    if(i >= 4) {
+      /* the Remaining Length field is at most four bytes */
+      logmsg("Remaining Length too long");
+      return FALSE;
+    }
     i++;
     if(!readall(fd, &buffer[i], 1)) {
       logmsg("Remaining Length broken");
