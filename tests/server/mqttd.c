@@ -551,6 +551,10 @@ static curl_socket_t mqttit(curl_socket_t fd)
       start_usr = client_id_offset + payload_len;
       if(usr_flag == (conn_flags & usr_flag)) {
         logmsg("User flag is present in CONN flag");
+        if(start_usr + 2 > (size_t)rc) {
+          logmsg("No room for the user name length");
+          goto end;
+        }
         payload_len += (size_t)(buffer[start_usr] << 8) |
                        buffer[start_usr + 1];
         payload_len += 2; /* MSB and LSB for user length */
@@ -559,6 +563,10 @@ static curl_socket_t mqttit(curl_socket_t fd)
       start_passwd = client_id_offset + payload_len;
       if(passwd_flag == (conn_flags & passwd_flag)) {
         logmsg("Password flag is present in CONN flags");
+        if(start_passwd + 2 > (size_t)rc) {
+          logmsg("No room for the password length");
+          goto end;
+        }
         payload_len += (size_t)(buffer[start_passwd] << 8) |
                        buffer[start_passwd + 1];
         payload_len += 2; /* MSB and LSB for password length */
