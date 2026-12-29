@@ -1241,8 +1241,10 @@ static int doh_conn_do_req(struct doh_conn *c, bool eos)
       if(doh_req_parse_headers(&p, &c->inbody_len, &complete)) {
         return doh_conn_send_err(c, 400);
       }
-      /* Looks ok, remember the start of the body bytes */
-      c->inbody_offset = (p - c->inbuf);
+      /* Looks ok, remember the start of the body bytes once all headers
+         have arrived. Until then, parse again when more data comes in. */
+      if(complete)
+        c->inbody_offset = (p - c->inbuf);
     }
     if(!complete)
       return eos ? 1 : 0; /* want more, error if client close */
