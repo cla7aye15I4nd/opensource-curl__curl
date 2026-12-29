@@ -253,13 +253,6 @@ static struct per_transfer *discard_per_transfer(struct per_transfer *per)
     curlx_close(per->infd);
     per->infdopen = FALSE;
   }
-#ifdef _WIN32
-  if(per->uploadfile && !strcmp(per->uploadfile, ".") && per->infd > 0) {
-#ifndef CURL_WINDOWS_UWP
-    sclose(per->infd);
-#endif
-  }
-#endif
   if(per->outs.fopened && per->outs.stream) {
     curlx_fclose(per->outs.stream);
     per->outs.stream = NULL;
@@ -847,17 +840,6 @@ static CURLcode post_per_transfer(struct per_transfer *per,
   if(!per->curl || !config)
     return result;
 
-#ifdef _WIN32
-  if(per->uploadfile && !strcmp(per->uploadfile, ".") && per->infd > 0) {
-#ifndef CURL_WINDOWS_UWP
-    sclose(per->infd);
-#else
-    warnf("Closing per->infd != 0: FD == %d. "
-          "This behavior is only supported on desktop Windows", per->infd);
-#endif
-  }
-#endif
-
   if(per->readtimedout) {
     per->readtimedout = FALSE;
     per->errorbuffer[0] = 0;
@@ -1325,14 +1307,6 @@ static void check_stdin_upload(struct OperationConfig *config,
     if(f == CURL_SOCKET_BAD)
       warnf("win32_stdin_read_thread returned INVALID_SOCKET "
             "falling back to blocking mode");
-    else if(f > INT_MAX) {
-      warnf("win32_stdin_read_thread returned identifier "
-            "larger than INT_MAX. This should not happen unless "
-            "the upper 32 bits of a Windows socket have started "
-            "being used for something... falling back to blocking "
-            "mode");
-      sclose(f);
-    }
     else
       per->infd = (int)f;
 #endif

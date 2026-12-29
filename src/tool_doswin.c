@@ -688,6 +688,18 @@ static struct win_thread_data {
   CRITICAL_SECTION crit_sect;
 } tdata = { NULL, CURL_SOCKET_BAD, {0}};
 
+/* The reading end of the stdin relay. All transfers reading stdin share it,
+   so it stays open until win32_stdin_relay_cleanup() is called. */
+static curl_socket_t socket_r = CURL_SOCKET_BAD;
+
+void win32_stdin_relay_cleanup(void)
+{
+  if(socket_r != CURL_SOCKET_BAD) {
+    sclose(socket_r);
+    socket_r = CURL_SOCKET_BAD;
+  }
+}
+
 static void cleanup_tdata_sync(void)
 {
   EnterCriticalSection(&tdata.crit_sect);
@@ -821,7 +833,6 @@ curl_socket_t win32_stdin_read_thread(void)
 {
   int rc = 0;
   HANDLE stdin_thread = NULL;
-  static curl_socket_t socket_r = CURL_SOCKET_BAD;
   curl_socket_t socket_l = CURL_SOCKET_BAD;
   uint64_t auth_rnd = 0;
   uint64_t recvd_val = 1;
@@ -869,6 +880,12 @@ curl_socket_t win32_stdin_read_thread(void)
     socket_r = CURL_SOCKET(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     if(socket_r == CURL_SOCKET_BAD) {
       errorf("socket error: %d", SOCKERRNO);
+      break;
+    }
+
+    /* The socket is used as per->infd, which is an int */
+    if(socket_r > INT_MAX) {
+      errorf("socket identifier larger than INT_MAX");
       break;
     }
 
