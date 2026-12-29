@@ -3678,13 +3678,14 @@ static CURLcode ftp_done_control_reply(struct Curl_easy *data,
     ftpc->pp.response = *Curl_pgrs_now(data); /* timeout relative now */
     result = getftpresponse(data, &nread, &ftpcode);
 
-    if(!nread && (result == CURLE_OPERATION_TIMEDOUT)) {
-      failf(data, "control connection looks dead");
-      connclose(conn); /* close */
-    }
-
-    if(result)
+    if(result) {
+      if(!nread && (result == CURLE_OPERATION_TIMEDOUT))
+        failf(data, "control connection looks dead");
+      /* the response was not read in full, this connection cannot be used
+         for another transfer */
+      connclose(conn);
       return result;
+    }
 
     if(ftpc->dont_check && data->req.maxdownload > 0) {
       /* we have sent ABOR and there is no reliable way to check if it was

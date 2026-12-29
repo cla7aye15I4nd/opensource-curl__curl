@@ -374,6 +374,10 @@ number to return on an ftp SIZE command (set to -1 to make this command fail)
 what to send back if the client sends a (FTP) `MDTM` command, set to -1 to
 have it return that the file does not exist
 
+### `<retrresponse>`
+what to send back on the control connection after the data for an FTP `RETR`
+command has been sent, instead of the default 226 response
+
 ### `<postcmd>`
 special purpose server-command to control its behavior *after* the
 reply is sent
