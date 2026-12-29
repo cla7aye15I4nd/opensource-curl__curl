@@ -54,6 +54,7 @@ invalid share perform: 1
 after reset: 1
 HSTS NULL, share unset: 1
 HSTS file, share unset: 1
+private cache, share set: 1
 </stdout>
 <file1 name="%LOGDIR/hsts%TESTNUMBER" mode="text">
 # Your HSTS cache. https://curl.se/docs/hsts.html

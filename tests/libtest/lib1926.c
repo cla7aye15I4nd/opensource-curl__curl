@@ -159,6 +159,34 @@ static CURLcode test_lib1926(const char *URL)
   easy_setopt(curl, CURLOPT_SHARE, share);
   easy_setopt(curl, CURLOPT_SHARE, NULL);
 
+  curl_easy_cleanup(curl);
+  curl = NULL;
+
+  /* a private HSTS cache made while attached to an HSTS share is freed
+     when HSTS is disabled again and when the handle is closed */
+  easy_init(curl);
+  easy_setopt(curl, CURLOPT_SHARE, share);
+  easy_setopt(curl, CURLOPT_HSTS_CTRL, 0L);
+  easy_setopt(curl, CURLOPT_HSTS_CTRL, CURLHSTS_ENABLE);
+  easy_setopt(curl, CURLOPT_HSTS_CTRL, 0L);
+  easy_setopt(curl, CURLOPT_HSTS_CTRL, CURLHSTS_ENABLE);
+
+  curl_easy_cleanup(curl);
+  curl = NULL;
+
+  /* CURLOPT_HSTS with NULL makes such a private cache forget its filename:
+     the file must not be saved to when the handle is closed */
+  easy_init(curl);
+  easy_setopt(curl, CURLOPT_URL, URL);
+  easy_setopt(curl, CURLOPT_PROXY, libtest_arg2);
+  easy_setopt(curl, CURLOPT_PROTOCOLS_STR, "http");
+  easy_setopt(curl, CURLOPT_SHARE, share);
+  easy_setopt(curl, CURLOPT_HSTS_CTRL, 0L);
+  easy_setopt(curl, CURLOPT_HSTS, libtest_arg5);
+  rc = curl_easy_perform(curl);
+  curl_mprintf("private cache, share set: %d\n", (int)rc);
+  easy_setopt(curl, CURLOPT_HSTS, NULL);
+
 test_cleanup:
   curl_easy_cleanup(curl);
   curl_share_cleanup(share);
