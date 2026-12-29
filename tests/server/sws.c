@@ -611,7 +611,7 @@ static int sws_ProcessRequest(struct sws_httprequest *req)
       }
       else if(strstr(req->reqbuf, "\r\n0\r\n")) {
         const char *last_crlf_char = strstr(req->reqbuf, "\r\n\r\n");
-        while(TRUE) {
+        while(last_crlf_char) {
           if(!strstr(last_crlf_char + 4, "\r\n\r\n"))
             break;
           last_crlf_char = strstr(last_crlf_char + 4, "\r\n\r\n");
