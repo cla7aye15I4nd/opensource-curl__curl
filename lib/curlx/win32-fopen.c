@@ -193,7 +193,7 @@ static bool fix_excessive_path(const TCHAR *in, TCHAR **out)
         CURLX_FREE(temp);
         goto cleanup;
       }
-      if(wcscpy_s(temp + 8, needed, fbuf + 2)) {
+      if(wcscpy_s(temp + 8, needed - 8, fbuf + 2)) {
         CURLX_FREE(temp);
         goto cleanup;
       }
@@ -212,7 +212,7 @@ static bool fix_excessive_path(const TCHAR *in, TCHAR **out)
         CURLX_FREE(temp);
         goto cleanup;
       }
-      if(wcscpy_s(temp + 4, needed, fbuf)) {
+      if(wcscpy_s(temp + 4, needed - 4, fbuf)) {
         CURLX_FREE(temp);
         goto cleanup;
       }
