@@ -323,8 +323,12 @@ static CURLcode ssl_ca_setopts(struct OperationConfig *config, CURL *curl)
     MY_SETOPT_STR(curl, CURLOPT_CAINFO, config->cacert);
   if(config->proxy_cacert)
     MY_SETOPT_STR(curl, CURLOPT_PROXY_CAINFO, config->proxy_cacert);
-  if(config->capath)
+  if(config->capath) {
     MY_SETOPT_STR(curl, CURLOPT_CAPATH, config->capath);
+    if(result)
+      warnf("ignoring %s, not supported by libcurl with %s",
+            "--capath", ssl_backend());
+  }
 
   /* For the time being if --proxy-capath is not set then we use the
      --capath value for it, if any. See #1257 */
@@ -333,9 +337,9 @@ static CURLcode ssl_ca_setopts(struct OperationConfig *config, CURL *curl)
                   (config->proxy_capath ? config->proxy_capath :
                    config->capath));
     if((result == CURLE_NOT_BUILT_IN) || (result == CURLE_UNKNOWN_OPTION)) {
-      warnf("ignoring %s, not supported by libcurl with %s",
-            "setting the CA path for the proxy",
-            ssl_backend());
+      if(config->proxy_capath)
+        warnf("ignoring %s, not supported by libcurl with %s",
+              "--proxy-capath", ssl_backend());
       result = CURLE_OK;
     }
   }
