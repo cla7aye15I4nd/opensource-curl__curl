@@ -678,7 +678,11 @@ CURLcode curl_easy_getinfo_ccsid(CURL *curl, CURLINFO info, ...)
       default:
         slp = (struct curl_slist **)paramp;
         if(*slp) {
-          *slp = slist_convert(*slp, ASCII_CCSID, ccsid);
+          /* The list from Curl_getinfo() is ours to free. */
+          struct curl_slist *from = *slp;
+
+          *slp = slist_convert(from, ASCII_CCSID, ccsid);
+          curl_slist_free_all(from);
           if(!*slp)
             result = CURLE_OUT_OF_MEMORY;
         }
