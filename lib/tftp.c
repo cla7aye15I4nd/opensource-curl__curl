@@ -1044,6 +1044,22 @@ static CURLcode tftp_pollset(struct Curl_easy *data,
   return Curl_pollset_add_in(data, ps, data->conn->chain.sock);
 }
 
+/* TRUE if both addresses are for the same host. The port is not compared. */
+static bool tftp_same_host(const struct Curl_sockaddr_storage *a,
+                           const struct Curl_sockaddr_storage *b)
+{
+  if(a->buffer.sa.sa_family != b->buffer.sa.sa_family)
+    return FALSE;
+  if(a->buffer.sa.sa_family == AF_INET)
+    return a->buffer.sa_in.sin_addr.s_addr == b->buffer.sa_in.sin_addr.s_addr;
+#ifdef USE_IPV6
+  if(a->buffer.sa.sa_family == AF_INET6)
+    return !memcmp(&a->buffer.sa_in6.sin6_addr, &b->buffer.sa_in6.sin6_addr,
+                   sizeof(a->buffer.sa_in6.sin6_addr));
+#endif
+  return FALSE;
+}
+
 /**********************************************************
  *
  * tftp_receive_packet
@@ -1077,6 +1093,13 @@ static CURLcode tftp_receive_packet(struct Curl_easy *data,
       }
     }
     else {
+      /* the first packet comes from a port the server selected, but it has
+         to come from the host the request was sent to */
+      const struct Curl_sockaddr_ex *server = Curl_conn_get_remote_addr(data);
+      if(!server || !tftp_same_host(&server->curl_sa_addrbuf, &remote_addr)) {
+        failf(data, "Data received from another address");
+        return CURLE_RECV_ERROR;
+      }
       /* pin address on first use */
       state->remote_pinned = TRUE;
       state->remote_addrlen = fromlen;
