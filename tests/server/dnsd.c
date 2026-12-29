@@ -910,8 +910,16 @@ static int doh_conns_add(curl_socket_t sock)
   int i;
   for(i = 0; i < MAX_DOH_CONNS; ++i) {
     if(doh_conns[i].sock == CURL_SOCKET_BAD) {
+      /* start out fresh, the previous user of this slot may have left
+         unfinished business behind */
       doh_conns[i].sock = sock;
+      doh_conns[i].inblen = 0;
+      doh_conns[i].inbody_offset = 0;
+      doh_conns[i].inbody_len = 0;
+      doh_conns[i].outblen = 0;
       doh_conns[i].want_recv = TRUE;
+      doh_conns[i].want_send = FALSE;
+      doh_conns[i].close_pending = FALSE;
       logmsg("[x-%d-DOH] accepted new connection, fd=%ld", i, (long)sock);
       return 0;
     }
