@@ -92,11 +92,16 @@ static int qname2str(const unsigned char **pkt, size_t *size,
   unsigned char length;
   size_t o = 0;
   const unsigned char *p = *pkt;
+  size_t left = *size;
 
   do {
     int i;
+    if(!left)
+      /* no length byte */
+      return 1;
     length = *p++;
-    if(*size < length)
+    left--;
+    if(left < length)
       /* too long */
       return 1;
     if(length && o)
@@ -106,8 +111,9 @@ static int qname2str(const unsigned char **pkt, size_t *size,
     for(i = 0; i < length; i++) {
       name[o++] = *p++;
     }
+    left -= length;
   } while(length);
-  *size -= (p - *pkt);
+  *size = left;
   *pkt = p;
   name[o] = '\0';
   return 0;
@@ -262,7 +268,8 @@ static int store_incoming(const char *source, int query_id,
   qsize = size;
   qptr = data;
 
-  if(!qname2str(&data, &size, name, sizeof(name))) {
+  /* the name is followed by QTYPE and QCLASS */
+  if(!qname2str(&data, &size, name, sizeof(name)) && (size >= 4)) {
     qd = get16bit(&data, &size);
     fprintf(server, "QNAME %s QTYPE %s\n", name, type2string(qd));
     *qtype = qd;
