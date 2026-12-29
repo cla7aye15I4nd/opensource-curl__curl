@@ -456,6 +456,7 @@ curl_version_info_data *curl_version_info_ccsid(CURLversion stamp,
   char *cp;
   int n;
   int nproto;
+  int nfeat;
   curl_version_info_data *id;
   int i;
   const char **cpp;
@@ -475,7 +476,6 @@ curl_version_info_data *curl_version_info_ccsid(CURLversion stamp,
     offsetof(curl_version_info_data, zstd_version),
     offsetof(curl_version_info_data, hyper_version),
     offsetof(curl_version_info_data, gsasl_version),
-    offsetof(curl_version_info_data, feature_names),
     offsetof(curl_version_info_data, rtmp_version)
   };
 
@@ -509,6 +509,15 @@ curl_version_info_data *curl_version_info_ccsid(CURLversion stamp,
     n += nproto++;
   }
 
+  nfeat = 0;
+
+  if(p->feature_names) {
+    while(p->feature_names[nfeat])
+      n += strlen(p->feature_names[nfeat++]);
+
+    n += nfeat++;
+  }
+
   for(i = 0; i < sizeof(charfields) / sizeof(charfields[0]); i++) {
     cpp = (const char **)((char *)p + charfields[i]);
     if(*cpp)
@@ -522,6 +531,9 @@ curl_version_info_data *curl_version_info_ccsid(CURLversion stamp,
   if(nproto)
     n += nproto * sizeof(const char *);
 
+  if(nfeat)
+    n += nfeat * sizeof(const char *);
+
   cp = Curl_thread_buffer(LK_VERSION_INFO_DATA, n);
   id = (curl_version_info_data *)Curl_thread_buffer(LK_VERSION_INFO,
                                                     sizeof(*id));
@@ -533,6 +545,8 @@ curl_version_info_data *curl_version_info_ccsid(CURLversion stamp,
 
   memcpy(id, p, sizeof(*p));
 
+  /* Copy the pointer arrays first, to keep them aligned. */
+
   if(id->protocols) {
     i = nproto * sizeof(id->protocols[0]);
 
@@ -540,9 +554,27 @@ curl_version_info_data *curl_version_info_ccsid(CURLversion stamp,
     memcpy(cp, (char *)p->protocols, i);
     cp += i;
     n -= i;
+  }
 
+  if(id->feature_names) {
+    i = nfeat * sizeof(id->feature_names[0]);
+
+    id->feature_names = (const char * const *)cp;
+    memcpy(cp, (char *)p->feature_names, i);
+    cp += i;
+    n -= i;
+  }
+
+  if(id->protocols) {
     for(i = 0; id->protocols[i]; i++)
       if(convert_version_info_string(((const char **)id->protocols) + i,
+                                      &cp, &n, ccsid))
+        return NULL;
+  }
+
+  if(id->feature_names) {
+    for(i = 0; id->feature_names[i]; i++)
+      if(convert_version_info_string(((const char **)id->feature_names) + i,
                                       &cp, &n, ccsid))
         return NULL;
   }
