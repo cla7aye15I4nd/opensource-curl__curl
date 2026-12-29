@@ -280,8 +280,7 @@ ParameterError parseconfig(const char *filename, int max_recursive,
         break;
       }
 
-      /* skip leading whitespace, ignore lines with nothing else (like a lone
-         CR from a CRLF line ending) */
+      /* skip leading whitespace, ignore lines with nothing else */
       while(ISSPACE(*line))
         line++;
       if(!*line)
@@ -359,10 +358,12 @@ static bool get_line(FILE *input, struct dynbuf *buf, bool *error)
       }
 
       else if(b[rlen - 1] == '\n') {
-        /* end of the line, drop the newline */
-        size_t len = curlx_dyn_len(buf);
-        if(len)
-          curlx_dyn_setlen(buf, len - 1);
+        /* end of the line, drop the newline and the carriage return of a
+           CRLF line ending */
+        size_t len = curlx_dyn_len(buf) - 1;
+        if(len && (curlx_dyn_ptr(buf)[len - 1] == '\r'))
+          len--;
+        curlx_dyn_setlen(buf, len);
         return TRUE; /* all good */
       }
 
