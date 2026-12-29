@@ -413,6 +413,7 @@ static ssize_t write_behind(struct testcase *test, int convert)
   int ct;
   char *p;
   int c;                          /* current character */
+  char ch;                        /* current character to write */
   struct bf *b;
   struct tftphdr *dp;
 
@@ -466,7 +467,8 @@ static ssize_t write_behind(struct testcase *test, int convert)
     }
     /* formerly
        putc(c, file); */
-    if(write(test->ofile, &c, 1) != 1)
+    ch = (char)c;
+    if(write(test->ofile, &ch, 1) != 1)
       break;
 skipit:
     prevchar = c;
