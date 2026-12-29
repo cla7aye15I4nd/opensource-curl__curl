@@ -47,6 +47,8 @@ struct t1693_ctx {
   size_t nsends;
   size_t send_index;
   size_t recv_index;
+  const unsigned char *reply;
+  size_t reply_len;
   size_t written;
   size_t pending;
   unsigned char expected[T1693_WIRE_LEN];
@@ -100,16 +102,15 @@ unit_test_abort:
 static CURLcode t1693_recv(struct Curl_easy *data,
                           char *buf, size_t len, size_t *pnread)
 {
-  static const unsigned char connack[] = { 0x20, 0x02, 0x00, 0x00 };
   struct t1693_ctx *ctx = data->set.private_data;
-  size_t n = sizeof(connack) - ctx->recv_index;
+  size_t n = ctx->reply_len - ctx->recv_index;
   *pnread = 0;
   abort_unless(ctx->written == T1693_CONNECT_LEN,
                "read while an outgoing packet is queued");
-  abort_unless(n, "unexpected read after CONNACK");
+  abort_unless(n, "unexpected read after the broker reply");
   if(n > len)
     n = len;
-  memcpy(buf, connack + ctx->recv_index, n);
+  memcpy(buf, ctx->reply + ctx->recv_index, n);
   ctx->recv_index += n;
   *pnread = n;
   return CURLE_OK;
@@ -125,7 +126,8 @@ static void t1693_meta_dtor(void *p)
 }
 
 static void t1693_run(const struct t1693_send *sends, size_t nsends,
-                     CURLcode expected_result)
+                     CURLcode expected_result,
+                     const unsigned char *reply, size_t reply_len)
 {
   static const unsigned char post[] = {
     0x30, 0x0d, 0x00, 0x04, 't', 'e', 's', 't',
@@ -141,6 +143,8 @@ static void t1693_run(const struct t1693_send *sends, size_t nsends,
 
   Curl_pollset_init(&ps);
   memset(&ctx, 0, sizeof(ctx));
+  ctx.reply = reply;
+  ctx.reply_len = reply_len;
   ctx.sends = sends;
   ctx.nsends = nsends;
   memcpy(ctx.expected + T1693_CONNECT_LEN, post, sizeof(post));
@@ -221,12 +225,24 @@ static CURLcode test_unit1693(const char *arg)
   static const struct t1693_send send_error[] = {
     { T1693_CONNECT_LEN, CURLE_OK }, { 4, CURLE_OK }, { 0, CURLE_SEND_ERROR }
   };
+  static const unsigned char connack[] = { 0x20, 0x02, 0x00, 0x00 };
+  static const unsigned char disconnect[] = { 0xe0, 0x00 };
+  static const unsigned char ping_disconnect[] = { 0xd0, 0x00, 0xe0, 0x00 };
 
   abort_unless(!curl_global_init(CURL_GLOBAL_ALL), "global init failed");
-  t1693_run(full, CURL_ARRAYSIZE(full), CURLE_OK);
-  t1693_run(partial, CURL_ARRAYSIZE(partial), CURLE_OK);
-  t1693_run(zero, CURL_ARRAYSIZE(zero), CURLE_OK);
-  t1693_run(send_error, CURL_ARRAYSIZE(send_error), CURLE_SEND_ERROR);
+  t1693_run(full, CURL_ARRAYSIZE(full), CURLE_OK,
+            connack, sizeof(connack));
+  t1693_run(partial, CURL_ARRAYSIZE(partial), CURLE_OK,
+            connack, sizeof(connack));
+  t1693_run(zero, CURL_ARRAYSIZE(zero), CURLE_OK,
+            connack, sizeof(connack));
+  t1693_run(send_error, CURL_ARRAYSIZE(send_error), CURLE_SEND_ERROR,
+            connack, sizeof(connack));
+  /* only CONNECT is sent when the broker does not answer with CONNACK */
+  t1693_run(full, 1, CURLE_WEIRD_SERVER_REPLY,
+            disconnect, sizeof(disconnect));
+  t1693_run(full, 1, CURLE_WEIRD_SERVER_REPLY,
+            ping_disconnect, sizeof(ping_disconnect));
   curl_global_cleanup();
 #endif
 

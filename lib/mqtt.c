@@ -962,6 +962,11 @@ static CURLcode mqtt_doing(struct Curl_easy *data, bool *done)
       break;
     }
     if(mq->firstbyte == MQTT_MSG_DISCONNECT) {
+      if(mqtt->nextstate == MQTT_CONNACK) {
+        failf(data, "Got DISCONNECT before CONNACK");
+        result = CURLE_WEIRD_SERVER_REPLY;
+        break;
+      }
       infof(data, "Got DISCONNECT");
       mqstate(data, MQTT_FIRST, MQTT_FIRST);
       *done = TRUE;
