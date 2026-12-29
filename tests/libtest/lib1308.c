@@ -30,6 +30,23 @@ static size_t print_httppost_callback(void *arg, const char *buf, size_t len)
   return len;
 }
 
+struct t1308_collect {
+  char buf[4096];
+  size_t len;
+};
+
+static size_t collect_httppost_callback(void *arg, const char *buf,
+                                        size_t len)
+{
+  struct t1308_collect *c = arg;
+  if(len >= sizeof(c->buf) - c->len)
+    return 0;
+  memcpy(&c->buf[c->len], buf, len);
+  c->len += len;
+  c->buf[c->len] = 0;
+  return len;
+}
+
 #define t1308_fail_unless(expr, msg)                             \
   do {                                                           \
     if(!(expr)) {                                                \
@@ -49,6 +66,7 @@ static CURLcode test_lib1308(const char *URL)
   struct curl_httppost *last = NULL;
   size_t total_size = 0;
   char buffer[] = "test buffer";
+  struct t1308_collect collect;
 
   global_init(CURL_GLOBAL_ALL);
 
@@ -107,6 +125,28 @@ static CURLcode test_lib1308(const char *URL)
 
   t1308_fail_unless(formres == 0, "curl_formget returned error");
   t1308_fail_unless(total_size == 899, "curl_formget got wrong size back");
+
+  curl_formfree(post);
+
+  /* two files in the same field, each with its own custom filename */
+  post = last = NULL;
+
+  rc = curl_formadd(&post, &last,
+                    CURLFORM_COPYNAME, "multifile",
+                    CURLFORM_FILE, URL,
+                    CURLFORM_FILENAME, "first-name",
+                    CURLFORM_FILE, URL,
+                    CURLFORM_FILENAME, "second-name",
+                    CURLFORM_END);
+  t1308_fail_unless(rc == 0, "curl_formadd returned error");
+
+  memset(&collect, 0, sizeof(collect));
+  formres = curl_formget(post, &collect, collect_httppost_callback);
+  t1308_fail_unless(formres == 0, "curl_formget returned error");
+  t1308_fail_unless(strstr(collect.buf, "filename=\"first-name\""),
+                    "first file not sent with its own filename");
+  t1308_fail_unless(strstr(collect.buf, "filename=\"second-name\""),
+                    "second file not sent with its own filename");
 
   curl_formfree(post);
 
