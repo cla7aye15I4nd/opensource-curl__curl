@@ -833,6 +833,7 @@ static int push_promise(struct Curl_cfilter *cf,
                         const nghttp2_push_promise *frame)
 {
   struct cf_h2_ctx *ctx = cf->ctx;
+  struct h2_stream_ctx *stream;
   int rv; /* one of the CURL_PUSH_* defines */
 
   CURL_TRC_CF(data, cf, "[%d] PUSH_PROMISE received",
@@ -840,13 +841,10 @@ static int push_promise(struct Curl_cfilter *cf,
 
   /* push is never accepted on internal handles (like DoH) */
   if(data->state.internal) {
-    struct h2_stream_ctx *stream = H2_STREAM_CTX(ctx, data);
-    if(stream)
-      free_push_headers(stream);
-    return CURL_PUSH_DENY;
+    rv = CURL_PUSH_DENY;
+    goto fail;
   }
   if(data->multi->push_cb) {
-    struct h2_stream_ctx *stream;
     struct h2_stream_ctx *newstream;
     struct curl_pushheaders heads;
     CURLMcode mresult;
@@ -947,6 +945,10 @@ static int push_promise(struct Curl_cfilter *cf,
     rv = CURL_PUSH_DENY;
   }
 fail:
+  /* the headers must not be around for the next PUSH_PROMISE */
+  stream = H2_STREAM_CTX(ctx, data);
+  if(stream)
+    free_push_headers(stream);
   return rv;
 }
 
