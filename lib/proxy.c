@@ -287,6 +287,30 @@ UNITTEST bool proxy_check_noproxy(const char *name, const char *no_proxy)
 
 #ifndef CURL_DISABLE_HTTP
 
+#if defined(_WIN32) && !defined(CURL_WINDOWS_UWP)
+/* Windows environment lookups are case-insensitive. Only accept the exact
+ * lowercase name here so a CGI-created HTTP_PROXY cannot set the proxy. */
+static char *get_http_proxy(void)
+{
+  LPCH env = GetEnvironmentStringsA();
+  LPCH entry;
+  char *proxy = NULL;
+
+  if(!env)
+    return NULL;
+
+  for(entry = env; *entry; entry += strlen(entry) + 1) {
+    if(!strncmp(entry, "http_proxy=", sizeof("http_proxy=") - 1)) {
+      if(entry[sizeof("http_proxy=") - 1])
+        proxy = curlx_strdup(entry + sizeof("http_proxy=") - 1);
+      break;
+    }
+  }
+  FreeEnvironmentStringsA(env);
+  return proxy;
+}
+#endif
+
 /****************************************************************
  * Detect what (if any) proxy to use. Remember that this selects a host
  * name and is not limited to HTTP proxies only.
@@ -354,7 +378,11 @@ static char *proxy_detect_proxy(struct Curl_easy *data,
      * arbitrarily redirected by any external attacker.
      */
     env_name = "http_proxy";
+#if defined(_WIN32) && !defined(CURL_WINDOWS_UWP)
+    proxy = get_http_proxy();
+#else
     proxy = curl_getenv(env_name);
+#endif
   }
 
   if(!proxy) {
