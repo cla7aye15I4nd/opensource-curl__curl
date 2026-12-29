@@ -436,22 +436,26 @@ size_t tool_header_cb(char *ptr, size_t size, size_t nmemb, void *userdata)
     memset(outs->utf8seq, 0, sizeof(outs->utf8seq));
 #endif
 
-  /* If the last header was empty, check scheme again as we follow
-   * protocol switches on redirects */
-  if(!per->out_scheme || per->was_last_header_empty) {
-    char *scheme;
-    curl_easy_getinfo(per->curl, CURLINFO_SCHEME, &scheme);
-    per->out_scheme = proto_token(scheme);
-    per->num_headers = 0;
-  }
-  per->was_last_header_empty = (ptr[0] == '\r' || ptr[0] == '\n');
-
   /* the status line is not a header, even with a colon in its text */
   status_line = (cb >= 5) &&
                 (checkprefix("HTTP/", str) || checkprefix("RTSP/", str));
 
+  /* Check the scheme again on redirects. A field after the empty line
+   * without a new HTTP status line belongs to the trailers. */
+  if(!per->out_scheme || per->was_last_header_empty || status_line) {
+    char *scheme;
+    curl_easy_getinfo(per->curl, CURLINFO_SCHEME, &scheme);
+    per->out_scheme = proto_token(scheme);
+    per->in_trailers = per->was_last_header_empty && !status_line &&
+      (per->out_scheme == proto_http || per->out_scheme == proto_https);
+    if(!per->in_trailers)
+      per->num_headers = 0;
+  }
+  per->was_last_header_empty = (ptr[0] == '\r' || ptr[0] == '\n');
+
   /* count it here, -J may hold it back below */
-  if(hdrcbdata->config->writeout && !status_line && memchr(ptr, ':', cb))
+  if(hdrcbdata->config->writeout && !status_line && !per->in_trailers &&
+     memchr(ptr, ':', cb))
     per->num_headers++;
 
   /*

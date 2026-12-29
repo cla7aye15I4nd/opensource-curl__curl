@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+HTTP
+HTTP GET
+chunked Transfer-Encoding
+--write-out
+</keywords>
+</info>
+
+<reply>
+<data nocheck="yes">
+HTTP/1.1 200 OK%CR
+Transfer-Encoding: chunked%CR
+Trailer: X-One, X-Two%CR
+Content-Type: text/plain%CR
+%CR
+1%CR
+x%CR
+0%CR
+X-One: one%CR
+X-Two: two%CR
+%CR
+</data>
+</reply>
+
+<client>
+<server>
+http
+</server>
+<name>
+%{num_headers} retains the response header count after trailers
+</name>
+<command>
+http://%HOSTIP:%HTTPPORT/%TESTNUMBER -w "%{num_headers}\n" -o %DEV_NULL
+</command>
+</client>
+
+<verify>
+<stdout mode="text">
+3
+</stdout>
+</verify>
+</testcase>
