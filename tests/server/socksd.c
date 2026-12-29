@@ -316,7 +316,7 @@ static curl_socket_t sockit(curl_socket_t fd)
   unsigned char buffer[(2 * 256) + 16];
   unsigned char response[(2 * 256) + 16];
   ssize_t rc;
-  unsigned char len;
+  int len;
   unsigned char type;
   unsigned char rep = 0;
   const unsigned char *address;
@@ -571,7 +571,7 @@ static curl_socket_t sockit(curl_socket_t fd)
   /* mirror back the original addr + port */
 
   /* address or hostname */
-  memcpy(&response[SOCKS5_BNDADDR], address, len);
+  memcpy(&response[SOCKS5_BNDADDR], address, (size_t)len);
 
   /* port number */
   memcpy(&response[SOCKS5_BNDADDR + len],
