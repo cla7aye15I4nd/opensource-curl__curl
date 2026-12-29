@@ -660,7 +660,8 @@ static curl_socket_t mqttit(curl_socket_t fd)
       logmsg("Incoming PUBLISH");
       logprotocol(FROM_CLIENT, "PUBLISH", remaining_length, dump, buffer, rc);
 
-      topiclen = (size_t)(buffer[1 + bytes] << 8) | buffer[2 + bytes];
+      /* the variable header starts with the two bytes topic length */
+      topiclen = (size_t)(buffer[0] << 8) | buffer[1];
       logmsg("Got %lu bytes topic", (unsigned long)topiclen);
 
 #ifdef QOS
