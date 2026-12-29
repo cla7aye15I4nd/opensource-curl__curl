@@ -98,6 +98,9 @@ static CURLcode test_unit1694(const char *arg)
     /* Passing in a range that is greater than CURL_OFF_T_MAX
      * should fail */
     { TRUE,  "0-9223372036854775807", CURLE_RANGE_ERROR, -7, -8 },
+    /* Numbers that overflow curl_off_t should fail */
+    { TRUE,  "0-99999999999999999999", CURLE_RANGE_ERROR, -7, -8 },
+    { TRUE,  "-99999999999999999999",  CURLE_RANGE_ERROR, -7, -8 },
     /* Use a character from the zero area of the
      *  curlx_hexasciitable */
     { TRUE,  ":100-100",              CURLE_RANGE_ERROR, -7, -8 },

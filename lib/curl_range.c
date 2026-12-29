@@ -39,6 +39,7 @@ CURLcode Curl_range(struct Curl_easy *data)
 {
   if(data->state.use_range && data->state.range) {
     curl_off_t from, to;
+    int rc;
     bool first_num = TRUE;
     const char *p = data->state.range;
     if(curlx_str_number(&p, &from, CURL_OFF_T_MAX))
@@ -48,12 +49,16 @@ CURLcode Curl_range(struct Curl_easy *data)
       /* no leading dash or after the first number is an error */
       return CURLE_RANGE_ERROR;
 
-    if(curlx_str_number(&p, &to, CURL_OFF_T_MAX)) {
+    rc = curlx_str_number(&p, &to, CURL_OFF_T_MAX);
+    if(rc == STRE_NO_NUM) {
       /* no second number */
       /* X - */
       data->state.resume_from = from;
       DEBUGF(infof(data, "RANGE %" FMT_OFF_T " to end of file", from));
     }
+    else if(rc)
+      /* the second number is too large */
+      return CURLE_RANGE_ERROR;
     else if(!first_num) {
       /* -Y */
       if(!to)
