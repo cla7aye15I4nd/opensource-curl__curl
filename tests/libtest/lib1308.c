@@ -30,6 +30,23 @@ static size_t print_httppost_callback(void *arg, const char *buf, size_t len)
   return len;
 }
 
+struct t1308_form {
+  char data[2048];
+  size_t len;
+};
+
+static size_t collect_httppost_callback(void *arg, const char *buf,
+                                        size_t len)
+{
+  struct t1308_form *form = (struct t1308_form *)arg;
+  if(len >= sizeof(form->data) - form->len)
+    return 0;
+  memcpy(&form->data[form->len], buf, len);
+  form->len += len;
+  form->data[form->len] = 0;
+  return len;
+}
+
 #define t1308_fail_unless(expr, msg)                             \
   do {                                                           \
     if(!(expr)) {                                                \
@@ -49,6 +66,7 @@ static CURLcode test_lib1308(const char *URL)
   struct curl_httppost *last = NULL;
   size_t total_size = 0;
   char buffer[] = "test buffer";
+  struct t1308_form form;
 
   global_init(CURL_GLOBAL_ALL);
 
@@ -107,6 +125,29 @@ static CURLcode test_lib1308(const char *URL)
 
   t1308_fail_unless(formres == 0, "curl_formget returned error");
   t1308_fail_unless(total_size == 899, "curl_formget got wrong size back");
+
+  curl_formfree(post);
+
+  post = last = NULL;
+
+  /* several files in one part, each with its own filename */
+  rc = curl_formadd(&post, &last,
+                    CURLFORM_COPYNAME, "files",
+                    CURLFORM_FILE, URL,
+                    CURLFORM_FILENAME, "first.txt",
+                    CURLFORM_FILE, URL,
+                    CURLFORM_FILENAME, "second.txt",
+                    CURLFORM_END);
+  t1308_fail_unless(rc == 0, "curl_formadd returned error");
+
+  form.len = 0;
+  form.data[0] = 0;
+  formres = curl_formget(post, &form, collect_httppost_callback);
+  t1308_fail_unless(formres == 0, "curl_formget returned error");
+  t1308_fail_unless(strstr(form.data, "filename=\"first.txt\""),
+                    "first filename missing");
+  t1308_fail_unless(strstr(form.data, "filename=\"second.txt\""),
+                    "second filename missing");
 
   curl_formfree(post);
 
