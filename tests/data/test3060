@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+FTP
+LIST
+wildcardmatch
+ftplistparser
+libtest
+</keywords>
+</info>
+
+<reply>
+<data nocheck="yes">
+-rw-r--r-- 1 owner group 1 Jan 1 00:00 .
+-rw-r--r-- 1 owner group 1 Jan 1 00:00 ..
+-rw-r--r-- 1 owner group 1 Jan 1 00:00 ..\..\outside.txt
+-rw-r--r-- 1 owner group 1 Jan 1 00:00 dir\file.txt
+-rw-r--r-- 1 owner group 1 Jan 1 00:00 /outside.txt
+</data>
+</reply>
+
+<client>
+<server>
+ftp
+</server>
+<features>
+win32
+</features>
+<tool>
+lib576
+</tool>
+<name>
+FTP wildcard listing ignores filenames with path separators on Windows
+</name>
+<command>
+ftp://%HOSTIP:%FTPPORT/3060/*
+</command>
+</client>
+
+<verify>
+<protocol crlf="yes">
+USER anonymous
+PASS ftp@example.com
+PWD
+CWD 3060
+EPSV
+TYPE A
+LIST
+</protocol>
+# No unsafe names reach the chunk-begin callback.
+<errorcode>
+78
+</errorcode>
+<stdout>
+</stdout>
+</verify>
+</testcase>

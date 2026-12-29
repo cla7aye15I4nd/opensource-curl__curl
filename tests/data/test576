@@ -32,24 +32,6 @@ ftp://%HOSTIP:%FTPPORT/fully_simulated/UNIX/*
 </errorcode>
 <stdout>
 =============================================================
-Remains:      14
-Filename:     .
-Permissions:  rwxrwxrwx (parsed => 777)
-Size:         20480B
-User:         ftp-default
-Group:        ftp-default
-Time:         Apr 27  5:12
-Filetype:     directory
-=============================================================
-Remains:      13
-Filename:     ..
-Permissions:  rwxrwxrwx (parsed => 777)
-Size:         20480B
-User:         ftp-default
-Group:        ftp-default
-Time:         Apr 23  3:12
-Filetype:     directory
-=============================================================
 Remains:      12
 Filename:     chmod1
 Permissions:  r--r--r-- (parsed => 444)

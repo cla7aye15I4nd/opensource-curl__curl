@@ -325,11 +325,15 @@ static CURLcode ftp_pl_insert_finfo(struct Curl_easy *data,
   if(!compare)
     compare = Curl_fnmatch;
 
-  /* filter pattern-corresponding filenames */
-  if(strchr(finfo->filename, '/'))
+  /* Do not expose paths or parent/current directory entries to callbacks. */
+  if(strchr(finfo->filename, '/') ||
+#ifdef _WIN32
+     strchr(finfo->filename, '\\') ||
+#endif
+     !strcmp(finfo->filename, ".") || !strcmp(finfo->filename, ".."))
     add = FALSE;
   else {
-    /* a real file name cannot contain a slash */
+    /* filter pattern-corresponding filenames */
     struct Curl_mapi_guard guard;
     CURL_CBAPI_START(&guard, data, easy_fnmatch_data);
     if(compare(data->set.fnmatch_data, wc->pattern, finfo->filename) == 0) {
