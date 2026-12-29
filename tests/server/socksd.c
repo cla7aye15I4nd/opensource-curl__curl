@@ -251,6 +251,7 @@ static curl_socket_t socksconnect(uint16_t connectport,
     int sockerr = SOCKERRNO;
     logmsg("Failed connecting to %s:%hu (%d) %s", connectaddr, connectport,
            sockerr, curlx_strerror(sockerr, errbuf, sizeof(errbuf)));
+    sclose(sock);
     return CURL_SOCKET_BAD;
   }
   logmsg("Connected fine to %s:%d", connectaddr, connectport);
