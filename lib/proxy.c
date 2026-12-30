@@ -663,6 +663,12 @@ CURLcode Curl_proxy_init_conn(struct Curl_easy *data,
       }
     }
 
+    if(tunnel_proxy && (scheme->flags & PROTOPT_NOTCPPROXY)) {
+      failf(data, "%s cannot be done over CONNECT", scheme->name);
+      result = CURLE_UNSUPPORTED_PROTOCOL;
+      goto out;
+    }
+
     if(!tunnel_proxy) {
       /* HTTP proxy used in forwarding mode. This means the connection
        * is really to the proxy and NOT the origin of the transfer. */

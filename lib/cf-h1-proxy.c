@@ -121,31 +121,6 @@ static CURLcode tunnel_reinit(struct Curl_cfilter *cf,
   return CURLE_OK;
 }
 
-static CURLcode tunnel_init(struct Curl_cfilter *cf,
-                            struct Curl_easy *data,
-                            struct h1_tunnel_state **pts)
-{
-  struct h1_tunnel_state *ts;
-
-  if(CF_CONN(cf)->scheme->flags & PROTOPT_NOTCPPROXY) {
-    failf(data, "%s cannot be done over CONNECT", CF_CONN(cf)->scheme->name);
-    return CURLE_UNSUPPORTED_PROTOCOL;
-  }
-
-  ts = curlx_calloc(1, sizeof(*ts));
-  if(!ts)
-    return CURLE_OUT_OF_MEMORY;
-
-  infof(data, "allocate connect buffer");
-
-  curlx_dyn_init(&ts->rcvbuf, DYN_PROXY_CONNECT_HEADERS);
-  curlx_dyn_init(&ts->request_data, DYN_HTTP_REQUEST);
-  Curl_httpchunk_init(data, &ts->ch, TRUE, TRUE);
-
-  *pts = ts;
-  return tunnel_reinit(cf, data, ts);
-}
-
 static void h1_tunnel_go_state(struct Curl_cfilter *cf,
                                struct h1_tunnel_state *ts,
                                h1_tunnel_state new_state,
@@ -814,12 +789,6 @@ static CURLcode cf_h1_proxy_connect(struct Curl_cfilter *cf,
     return result;
 
   *done = FALSE;
-  if(!ts) {
-    result = tunnel_init(cf, data, &ts);
-    if(result)
-      return result;
-    pctx->ts = ts;
-  }
 
   /* We want "seamless" operations through HTTP proxy tunnel */
 
