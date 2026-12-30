@@ -1210,6 +1210,15 @@ static int on_frame_send(nghttp2_session *session, const nghttp2_frame *frame,
 }
 #endif /* CURLVERBOSE */
 
+static bool cf_h2_wake_upload(uint32_t mid, void *val, void *user_data)
+{
+  struct Curl_easy *data = Curl_multi_get_easy(user_data, mid);
+  (void)val;
+  if(data && Curl_req_want_send(data))
+    Curl_multi_mark_dirty(data);
+  return TRUE;
+}
+
 static int on_frame_recv(nghttp2_session *session, const nghttp2_frame *frame,
                          void *userp)
 {
@@ -1257,12 +1266,15 @@ static int on_frame_recv(nghttp2_session *session, const nghttp2_frame *frame,
          * due to exhaustion. The (initial) SETTINGS may announce a much larger
          * window and *assume* that we treat this like a WINDOW_UPDATE. Some
          * servers send an explicit WINDOW_UPDATE, but not all seem to do that.
-         * To be safe, we UNHOLD a stream in order not to stall. */
-        if(CURL_REQ_WANT_SEND(data))
-          Curl_multi_mark_dirty(data);
+         * To be safe, we UNHOLD all streams in order not to stall. */
+        Curl_u32_ptrset_visit(&ctx->streams, cf_h2_wake_upload, data->multi);
       }
       break;
     }
+    case NGHTTP2_WINDOW_UPDATE:
+      /* the connection window opened, uploads may send again */
+      Curl_u32_ptrset_visit(&ctx->streams, cf_h2_wake_upload, data->multi);
+      break;
     case NGHTTP2_GOAWAY:
       ctx->rcvd_goaway = TRUE;
       ctx->goaway_error = frame->goaway.error_code;
