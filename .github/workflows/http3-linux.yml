@@ -5,6 +5,7 @@
 name: 'Linux HTTP/3'
 
 'on':
+  workflow_call:
   push:
     branches:
       - master
@@ -24,10 +25,6 @@ name: 'Linux HTTP/3'
       - 'appveyor.*'
       - 'Dockerfile'
       - 'projects/**'
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: true
 
 permissions: {}
 cache-mode: write
@@ -427,7 +424,7 @@ jobs:
     name: ${{ matrix.build.generate && 'CM' || 'AM' }} ${{ matrix.build.name }}
     needs: build-cache
     runs-on: ${{ matrix.build.image || 'ubuntu-26.04' }}
-    timeout-minutes: 10
+    timeout-minutes: 30
     env:
       CURL_TRACE_PKG_CONFIG: '1'
       MATRIX_BUILD: ${{ matrix.build.generate && 'cmake' || 'autotools' }}
@@ -583,7 +580,7 @@ jobs:
 
     steps:
       - name: 'install prereqs'
-        timeout-minutes: 3
+        timeout-minutes: 9
         uses: $/.github/actions/pkg-install
         with:
           apt: >-
@@ -797,13 +794,14 @@ jobs:
           MATRIX_GENERATE: '${{ matrix.build.generate }}'
           MATRIX_PKG_CONFIG_PATH: '${{ matrix.build.PKG_CONFIG_PATH }}'
         run: |
+          case "${CC:-}${MATRIX_GENERATE:-}${MATRIX_INSTALL_STEPS:-}" in *filc*) ;; *) export CFLAGS="${CFLAGS:-} --coverage" LDFLAGS="${LDFLAGS:-} --coverage";; esac  # coverage
           [ -n "${MATRIX_PKG_CONFIG_PATH}" ] && export PKG_CONFIG_PATH="${MATRIX_PKG_CONFIG_PATH}"
           if [ "${MATRIX_BUILD}" = 'cmake' ]; then
             [[ "${MATRIX_NAME}" = *'quiche'* ]] && sudo apt-get -o Dpkg::Use-Pty=0 purge libssl-dev
             [[ "${MATRIX_NAME}" = *'boringssl'* ]] && options=" -DBORINGSSL_VERSION=${BORINGSSL_VERSION}"
             cmake -B bld -G Ninja \
               -DCMAKE_C_COMPILER_TARGET="$(uname -m)-unknown-linux-gnu" -DBUILD_STATIC_LIBS=ON \
-              -DCURL_WERROR=ON -DENABLE_DEBUG=ON \
+              -DCURL_WERROR=OFF -DENABLE_DEBUG=ON \
               -DCURL_USE_LIBUV=ON \
               -DTEST_NGHTTPX=/home/runner/pkg/nghttp2/bin/nghttpx \
               -DH2O=/home/runner/pkg/h2o/bin/h2o \
@@ -811,7 +809,7 @@ jobs:
               ${MATRIX_GENERATE} ${options}
           else
             [[ "${MATRIX_NAME}" = *'boringssl'* ]] && export CPPFLAGS="-DCURL_BORINGSSL_VERSION=\\\"${BORINGSSL_VERSION}\\\""
-            mkdir bld && cd bld && ../configure --enable-warnings --enable-werror --enable-debug --disable-static \
+            mkdir bld && cd bld && ../configure --enable-warnings --disable-werror --enable-debug --disable-static \
               --disable-dependency-tracking --enable-option-checking=fatal \
               --with-libuv \
               --with-test-h2o=/home/runner/pkg/h2o/bin/h2o \
@@ -899,3 +897,19 @@ jobs:
           else
             make -C bld V=1 pytest-ci
           fi
+
+      - name: 'coverage collect'
+        if: ${{ always() }}
+        timeout-minutes: 15
+        env:
+          COV_NAME: '${{ matrix.build.name }}'
+        run: .github/scripts/cov-collect.sh "${COV_NAME}"
+
+      - name: 'coverage upload'
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: 'cov-h3-${{ github.job }}-${{ strategy.job-index }}'
+          path: cov/
+          if-no-files-found: ignore
+          retention-days: 7

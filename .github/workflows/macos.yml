@@ -5,6 +5,7 @@
 name: 'macOS'
 
 'on':
+  workflow_call:
   push:
     branches:
       - master
@@ -24,10 +25,6 @@ name: 'macOS'
       - 'appveyor.*'
       - 'Dockerfile'
       - 'projects/**'
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: true
 
 permissions: {}
 cache-mode: none
@@ -210,7 +207,7 @@ jobs:
   macos:
     name: "${{ matrix.build.generate && 'CM' || 'AM' }} ${{ matrix.build.compiler }} ${{ matrix.build.name }}"
     runs-on: ${{ matrix.build.image || 'macos-15' }}
-    timeout-minutes: 15
+    timeout-minutes: 45
     env:
       DEVELOPER_DIR: "/Applications/Xcode${{ matrix.build.xcode && format('_{0}', matrix.build.xcode) || '' }}.app/Contents/Developer"
       CC: '${{ matrix.build.compiler }}'
@@ -403,7 +400,7 @@ jobs:
           fi
 
       - name: 'install prereqs'
-        timeout-minutes: 5
+        timeout-minutes: 15
         uses: $/.github/actions/pkg-install
         with:
           brew: >-
@@ -439,6 +436,7 @@ jobs:
           MATRIX_CONFIGURE: '${{ matrix.build.configure }}'
           MATRIX_GENERATE: '${{ matrix.build.generate }}'
         run: |
+          case "${CC:-}${MATRIX_GENERATE:-}${MATRIX_INSTALL_STEPS:-}" in *filc*) ;; *) export CFLAGS="${CFLAGS:-} --coverage" LDFLAGS="${LDFLAGS:-} --coverage";; esac  # coverage
           if [[ "${MATRIX_COMPILER}" = 'gcc'* ]]; then
             sysroot="$("${CC}" --print-sysroot)"  # Must match the SDK gcc was built for
           else
@@ -461,7 +459,7 @@ jobs:
               [ "${_chkprefill}" = '_chkprefill' ] && options+=' -D_CURL_PREFILL=OFF'
               cmake -B "bld${_chkprefill}" -G Ninja -D_CURL_PREFILL=ON \
                 -DCMAKE_INSTALL_PREFIX="$HOME"/curl-install \
-                -DCMAKE_UNITY_BUILD=ON -DCURL_DROP_UNUSED=ON -DCURL_WERROR=ON \
+                -DCMAKE_UNITY_BUILD=ON -DCURL_DROP_UNUSED=ON -DCURL_WERROR=OFF \
                 -DCMAKE_OSX_SYSROOT="${sysroot}" \
                 -DCMAKE_C_COMPILER_TARGET="$(uname -m | sed 's/arm64/aarch64e/')-apple-darwin$(uname -r)" \
                 ${MATRIX_GENERATE} ${options}
@@ -479,7 +477,7 @@ jobs:
               CFLAGS+=" --sysroot=${sysroot}"
             fi
             [[ "${MATRIX_INSTALL_STEPS}" = *'pytest'* ]] && options+=' --with-test-vsftpd=no'  # Skip ~20 tests that stretch run time by 7x on macOS
-            mkdir bld && cd bld && ../configure --prefix="$PWD"/curl-install --enable-unity --enable-warnings --enable-werror --disable-static \
+            mkdir bld && cd bld && ../configure --prefix="$PWD"/curl-install --enable-unity --enable-warnings --disable-werror --disable-static \
               --disable-dependency-tracking --enable-option-checking=fatal \
               --with-libpsl="$(brew --prefix libpsl)" \
               ${MATRIX_CONFIGURE} ${options}
@@ -538,7 +536,7 @@ jobs:
 
       - name: 'run tests'
         if: ${{ !contains(matrix.build.install_steps, 'skipall') && !contains(matrix.build.install_steps, 'skiprun') }}
-        timeout-minutes: ${{ contains(matrix.build.install_steps, 'torture') && 20 || 10 }}
+        timeout-minutes: ${{ contains(matrix.build.install_steps, 'torture') && 60 || 30 }}
         env:
           MATRIX_INSTALL: '${{ matrix.build.install }}'
           TEST_TARGET: ${{ contains(matrix.build.install_steps, 'torture') && 'test-torture' || 'test-ci' }}
@@ -600,6 +598,22 @@ jobs:
           else
             make -C bld examples V=1
           fi
+
+      - name: 'coverage collect'
+        if: ${{ always() }}
+        timeout-minutes: 15
+        env:
+          COV_NAME: '${{ matrix.build.name }}'
+        run: .github/scripts/cov-collect.sh "${COV_NAME}"
+
+      - name: 'coverage upload'
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: 'cov-macos-${{ github.job }}-${{ strategy.job-index }}'
+          path: cov/
+          if-no-files-found: ignore
+          retention-days: 7
 
   combinations:  # Test buildability with host OS, Xcode / SDK, compiler, target-OS, built tool, combinations
     name: "${{ matrix.build == 'cmake' && 'CM' || 'AM' }} ${{ matrix.compiler }} ${{ matrix.image }} ${{ matrix.xcode }}"

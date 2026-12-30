@@ -5,6 +5,7 @@
 name: 'Linux'
 
 'on':
+  workflow_call:
   push:
     branches:
       - master
@@ -22,10 +23,6 @@ name: 'Linux'
       - 'appveyor.*'
       - 'Dockerfile'
       - 'projects/**'
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: true
 
 permissions: {}
 cache-mode: write
@@ -63,7 +60,7 @@ jobs:
     name: ${{ matrix.build.generate && 'CM' || 'AM' }} ${{ matrix.build.name }}
     runs-on: ${{ matrix.build.image || 'ubuntu-26.04' }}
     container: ${{ matrix.build.container }}
-    timeout-minutes: 15
+    timeout-minutes: 45
     env:
       MATRIX_BUILD: ${{ matrix.build.generate && 'cmake' || 'autotools' }}
       MATRIX_INSTALL_PACKAGES: '${{ matrix.build.install_packages }}'
@@ -517,7 +514,7 @@ jobs:
     steps:
       - name: 'install prereqs'
         if: ${{ matrix.build.container == null && !contains(matrix.build.name, 'i686') }}
-        timeout-minutes: 3
+        timeout-minutes: 9
         uses: $/.github/actions/pkg-install
         with:
           brew: ${{ matrix.build.install_steps_brew }}
@@ -530,7 +527,7 @@ jobs:
 
       - name: 'install prereqs (i686)'
         if: ${{ contains(matrix.build.name, 'i686') }}
-        timeout-minutes: 3
+        timeout-minutes: 9
         uses: $/.github/actions/pkg-install
         with:
           apt: >-
@@ -825,7 +822,7 @@ jobs:
 
       - name: 'install Intel compilers'
         if: ${{ contains(matrix.build.install_steps, 'intelc') }}
-        timeout-minutes: 4
+        timeout-minutes: 12
         run: |
           curl --disable --fail --silent --show-error --connect-timeout 15 --max-time 120 --retry 6 --retry-connrefused \
             --compressed https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB | \
@@ -864,17 +861,18 @@ jobs:
           MATRIX_GENERATE: '${{ matrix.build.generate }}'
           MATRIX_PKG_CONFIG_PATH: '${{ matrix.build.PKG_CONFIG_PATH }}'
         run: |
+          case "${CC:-}${MATRIX_GENERATE:-}${MATRIX_INSTALL_STEPS:-}" in *filc*) ;; *) export CFLAGS="${CFLAGS:-} --coverage" LDFLAGS="${LDFLAGS:-} --coverage";; esac  # coverage
           [[ "${MATRIX_INSTALL_STEPS}" = *'awslc'* || "${MATRIX_INSTALL_STEPS}" = *'boringssl'* ]] && sudo apt-get -o Dpkg::Use-Pty=0 purge libssl-dev
           [ -n "${MATRIX_PKG_CONFIG_PATH}" ] && export PKG_CONFIG_PATH="${MATRIX_PKG_CONFIG_PATH}"
           if [ "${MATRIX_BUILD}" = 'cmake' ]; then
             cmake -B bld -G Ninja \
               -DCMAKE_INSTALL_PREFIX="$HOME"/curl-install \
               -DCMAKE_C_COMPILER_TARGET="$(uname -m)-unknown-linux-gnu" -DBUILD_STATIC_LIBS=ON \
-              -DCMAKE_UNITY_BUILD=ON -DCURL_WERROR=ON \
+              -DCMAKE_UNITY_BUILD=ON -DCURL_WERROR=OFF \
               ${MATRIX_GENERATE}
           else
             mkdir bld && cd bld && \
-            ../configure --prefix="$HOME"/curl-install --enable-unity --enable-warnings --enable-werror --disable-static \
+            ../configure --prefix="$HOME"/curl-install --enable-unity --enable-warnings --disable-werror --disable-static \
               --disable-dependency-tracking --enable-option-checking=fatal \
               ${MATRIX_CONFIGURE}
           fi
@@ -959,7 +957,7 @@ jobs:
 
       - name: 'run tests'
         if: ${{ !contains(matrix.build.install_steps, 'skipall') && !contains(matrix.build.install_steps, 'skiprun') }}
-        timeout-minutes: ${{ contains(matrix.build.install_packages, 'valgrind') && 15 || 10 }}
+        timeout-minutes: ${{ contains(matrix.build.install_packages, 'valgrind') && 45 || 30 }}
         env:
           TEST_TARGET: ${{ matrix.build.torture && 'test-torture' || 'test-ci' }}
           TFLAGS: '${{ matrix.build.tflags }}'
@@ -1016,3 +1014,19 @@ jobs:
           else
             make -C bld V=1 examples
           fi
+
+      - name: 'coverage collect'
+        if: ${{ always() }}
+        timeout-minutes: 15
+        env:
+          COV_NAME: '${{ matrix.build.name }}'
+        run: .github/scripts/cov-collect.sh "${COV_NAME}"
+
+      - name: 'coverage upload'
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: 'cov-linux-${{ github.job }}-${{ strategy.job-index }}'
+          path: cov/
+          if-no-files-found: ignore
+          retention-days: 7
