@@ -348,6 +348,8 @@ static CURLcode fetch_entry(struct Curl_easy *data,
  *
  * The returned data *MUST* be "released" with Curl_dns_entry_unlink() after
  * use, or we will leak memory!
+ *
+ * @unittest 3271
  */
 CURLcode Curl_dnscache_get(struct Curl_easy *data,
                            uint8_t dns_queries,
@@ -728,7 +730,22 @@ static struct Curl_dns_entry *dnsc_add_peer_addr(
   return dns;
 }
 
-/* @unittest 2608 */
+/* Is there a CURLOPT_RESOLVE entry for this id? Call with the cache locked. */
+static bool dnsc_has_permanent(struct Curl_dnscache *dnscache,
+                               struct dnsc_id *id)
+{
+  struct dnsc_key key;
+  struct Curl_dns_entry *dns;
+
+  dnsc_id2key(&key, id);
+  dns = Curl_hash_pick(&dnscache->entries, key.data, key.len);
+  return dns && dns->permanent && dnsc_id_matches_entry(id, dns);
+}
+
+/*
+ * @unittest 2608
+ * @unittest 3271
+ */
 CURLcode Curl_dnscache_add(struct Curl_easy *data,
                            struct Curl_dns_entry *entry)
 {
@@ -748,6 +765,12 @@ CURLcode Curl_dnscache_add(struct Curl_easy *data,
 
   /* Store the resolved data in our DNS cache and up ref count */
   dnscache_lock(data, dnscache);
+  if(dnsc_has_permanent(dnscache, &id)) {
+    /* CURLOPT_RESOLVE added this host while the lookup was running, keep
+       that entry */
+    dnscache_unlock(data, dnscache);
+    return CURLE_OK;
+  }
   if(!dnsc_add_entry(data, dnscache, &key, entry)) {
     dnscache_unlock(data, dnscache);
     return CURLE_OUT_OF_MEMORY;
@@ -760,6 +783,7 @@ CURLcode Curl_dnscache_add(struct Curl_easy *data,
   return CURLE_OK;
 }
 
+/* @unittest 3271 */
 CURLcode Curl_dnscache_add_negative(struct Curl_easy *data,
                                     uint8_t dns_queries,
                                     struct Curl_peer *peer)
@@ -776,11 +800,14 @@ CURLcode Curl_dnscache_add_negative(struct Curl_easy *data,
   dnscache_lock(data, dnscache);
 
   if(dns_queries & CURL_DNSQ_ADDR) {
-    /* put this new host in the cache */
     dnsc_peer2id(&id, CURL_DNST_ADDR, peer);
-    dns = dnsc_add_peer_addr(data, dnscache, dns_queries, NULL, &id, FALSE);
-    if(!dns)
-      result = CURLE_OUT_OF_MEMORY;
+    /* put this new host in the cache, unless CURLOPT_RESOLVE added it while
+       the lookup was running */
+    if(!dnsc_has_permanent(dnscache, &id)) {
+      dns = dnsc_add_peer_addr(data, dnscache, dns_queries, NULL, &id, FALSE);
+      if(!dns)
+        result = CURLE_OUT_OF_MEMORY;
+    }
   }
 #ifdef USE_HTTPSRR
   else if(dns_queries == CURL_DNSQ_HTTPS) {
