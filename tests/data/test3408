@@ -21,13 +21,13 @@ ldaps
 ldaps
 </server>
 <name>
-LDAPS search
+LDAPS search with --ssl-reqd
 </name>
 <command>
 %if winldap
 -u :
 %endif
---insecure "ldaps://%HOSTIP:%LDAPSPORT/dc=example,dc=com??base?(objectClass=*)"
+--ssl-reqd --insecure "ldaps://%HOSTIP:%LDAPSPORT/dc=example,dc=com??base?(objectClass=*)"
 </command>
 </client>
 
