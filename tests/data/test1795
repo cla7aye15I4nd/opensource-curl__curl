@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+SFTP
+pre-quote
+statvfs
+</keywords>
+</info>
+
+<client>
+<server>
+sftp
+</server>
+<features>
+sftp
+!win32
+</features>
+<name>
+SFTP pre-quote statvfs
+</name>
+<command>
+--key %LOGDIR/server/curl_client_key --pubkey %LOGDIR/server/curl_client_key.pub -u %USER: -D %LOGDIR/heads%TESTNUMBER -Q "statvfs %SFTP_PWD/%LOGDIR" sftp://%HOSTIP:%SSHPORT%SFTP_PWD/%LOGDIR/file%TESTNUMBER.txt --insecure
+</command>
+<file name="%LOGDIR/file%TESTNUMBER.txt">
+Test data for ssh test
+</file>
+</client>
+
+<verify>
+<stdout>
+Test data for ssh test
+</stdout>
+<file name="%LOGDIR/heads%TESTNUMBER">
+statvfs:
+f_bsize: N
+f_frsize: N
+f_blocks: N
+f_bfree: N
+f_bavail: N
+f_files: N
+f_ffree: N
+f_favail: N
+f_fsid: N
+f_flag: N
+f_namemax: N
+</file>
+<stripfile>
+s/: \d+/: N/
+</stripfile>
+</verify>
+</testcase>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+SFTP
+pre-quote
+statvfs
+</keywords>
+</info>
+
+<client>
+<server>
+sftp
+</server>
+<features>
+sftp
+!win32
+</features>
+<name>
+SFTP statvfs output fails to get delivered, stop there
+</name>
+<tool>
+lib%TESTNUMBER
+</tool>
+<command>
+sftp://%HOSTIP:%SSHPORT%SFTP_PWD/%LOGDIR/file%TESTNUMBER.txt "statvfs %SFTP_PWD/%LOGDIR" "mkdir %SFTP_PWD/%LOGDIR/dir%TESTNUMBER" %USER: %LOGDIR/server/curl_client_key
+</command>
+<file name="%LOGDIR/file%TESTNUMBER.txt">
+Test data for ssh test
+</file>
+</client>
+
+<verify>
+# CURLE_WRITE_ERROR
+<errorcode>
+23
+</errorcode>
+<postcheck>
+%PERL -e "exit((-d '%PWD/%LOGDIR/dir%TESTNUMBER') ? 1 : 0)"
+</postcheck>
+</verify>
+</testcase>
