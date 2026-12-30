@@ -441,11 +441,19 @@ static CURLcode ssl_setopts(struct OperationConfig *config, CURL *curl)
     my_setopt_long(curl, CURLOPT_PROXY_SSL_VERIFYHOST, 0);
   }
 
-  if(config->verifystatus)
-    my_setopt_long(curl, CURLOPT_SSL_VERIFYSTATUS, 1);
+  if(config->verifystatus) {
+    result = my_setopt_long(curl, CURLOPT_SSL_VERIFYSTATUS, 1);
+    if(result)
+      warnf("ignoring %s, not supported by libcurl with %s",
+            "--cert-status", ssl_backend());
+  }
 
-  if(config->doh_verifystatus)
-    my_setopt_long(curl, CURLOPT_DOH_SSL_VERIFYSTATUS, 1);
+  if(config->doh_verifystatus) {
+    result = my_setopt_long(curl, CURLOPT_DOH_SSL_VERIFYSTATUS, 1);
+    if(result)
+      warnf("ignoring %s, not supported by libcurl with %s",
+            "--doh-cert-status", ssl_backend());
+  }
 
   my_setopt_SSLVERSION(curl, CURLOPT_SSLVERSION,
                        tlsversion(config->ssl_version,
