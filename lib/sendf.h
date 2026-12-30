@@ -224,8 +224,6 @@ struct Curl_crtype {
   bool (*needs_rewind)(struct Curl_easy *data, struct Curl_creader *reader);
   curl_off_t (*total_length)(struct Curl_easy *data,
                              struct Curl_creader *reader);
-  CURLcode (*resume_from)(struct Curl_easy *data,
-                          struct Curl_creader *reader, curl_off_t offset);
   CURLcode (*cntrl)(struct Curl_easy *data, struct Curl_creader *reader,
                     Curl_creader_cntrl opcode);
   bool (*is_paused)(struct Curl_easy *data, struct Curl_creader *reader);
@@ -272,9 +270,6 @@ bool Curl_creader_def_needs_rewind(struct Curl_easy *data,
                                    struct Curl_creader *reader);
 curl_off_t Curl_creader_def_total_length(struct Curl_easy *data,
                                          struct Curl_creader *reader);
-CURLcode Curl_creader_def_resume_from(struct Curl_easy *data,
-                                      struct Curl_creader *reader,
-                                      curl_off_t offset);
 CURLcode Curl_creader_def_cntrl(struct Curl_easy *data,
                                 struct Curl_creader *reader,
                                 Curl_creader_cntrl opcode);

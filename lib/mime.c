@@ -2172,48 +2172,6 @@ static curl_off_t cr_mime_total_length(struct Curl_easy *data,
   return ctx->total_len;
 }
 
-static CURLcode cr_mime_resume_from(struct Curl_easy *data,
-                                    struct Curl_creader *reader,
-                                    curl_off_t offset)
-{
-  struct cr_mime_ctx *ctx = reader->ctx;
-
-  if(offset > 0) {
-    curl_off_t passed = 0;
-
-    do {
-      char scratch[4 * 1024];
-      size_t readthisamountnow =
-        (offset - passed > (curl_off_t)sizeof(scratch)) ?
-        sizeof(scratch) :
-        curlx_sotouz(offset - passed);
-      size_t nread;
-
-      nread = Curl_mime_read(scratch, 1, readthisamountnow, ctx->part);
-      passed += (curl_off_t)nread;
-      if((nread == 0) || (nread > readthisamountnow)) {
-        /* this checks for greater-than only to make sure that the
-           CURL_READFUNC_ABORT return code still aborts */
-        failf(data, "Could only read %" FMT_OFF_T
-              " bytes from the mime post", passed);
-        return CURLE_READ_ERROR;
-      }
-    } while(passed < offset);
-
-    /* now, decrease the size of the read */
-    if(ctx->total_len > 0) {
-      ctx->total_len -= offset;
-
-      if(ctx->total_len <= 0) {
-        failf(data, "Mime post already completely uploaded");
-        return CURLE_PARTIAL_FILE;
-      }
-    }
-    /* we have passed, proceed as normal */
-  }
-  return CURLE_OK;
-}
-
 static CURLcode cr_mime_cntrl(struct Curl_easy *data,
                               struct Curl_creader *reader,
                               Curl_creader_cntrl opcode)
@@ -2253,7 +2211,6 @@ static const struct Curl_crtype cr_mime = {
   cr_mime_close,
   cr_mime_needs_rewind,
   cr_mime_total_length,
-  cr_mime_resume_from,
   cr_mime_cntrl,
   cr_mime_is_paused,
   Curl_creader_def_done,

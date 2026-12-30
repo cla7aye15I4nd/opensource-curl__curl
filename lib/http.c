@@ -1533,7 +1533,6 @@ static const struct Curl_crtype cr_exp100 = {
   Curl_creader_def_close,
   Curl_creader_def_needs_rewind,
   Curl_creader_def_total_length,
-  Curl_creader_def_resume_from,
   Curl_creader_def_cntrl,
   Curl_creader_def_is_paused,
   cr_exp100_done,

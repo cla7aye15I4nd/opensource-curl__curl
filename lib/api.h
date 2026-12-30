@@ -107,7 +107,6 @@ typedef enum {
   CURL_CBAPI_FN_easy_chunk_end,
   CURL_CBAPI_FN_easy_closesocket,
   CURL_CBAPI_FN_easy_cr_in_read,
-  CURL_CBAPI_FN_easy_cr_in_resume_from,
   CURL_CBAPI_FN_easy_cw_out_cb,
   CURL_CBAPI_FN_easy_fdebug,
   CURL_CBAPI_FN_easy_fnmatch_data,

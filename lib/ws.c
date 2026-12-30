@@ -1502,7 +1502,6 @@ static const struct Curl_crtype ws_cr_encode = {
   cr_ws_close,
   Curl_creader_def_needs_rewind,
   cr_ws_total_length,
-  Curl_creader_def_resume_from,
   Curl_creader_def_cntrl,
   Curl_creader_def_is_paused,
   cr_ws_done,
