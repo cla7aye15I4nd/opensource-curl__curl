@@ -75,6 +75,15 @@ static void fly(struct ProgressData *bar, bool moved)
   memset(&buf[1], ' ', bar->width);
   buf[bar->width + 1] = '\0';
 
+  /* check the position here since the width can change between calls */
+  if(bar->bar >= (bar->width - 6)) {
+    bar->barmove = -1;
+    bar->bar = bar->width - 6;
+  }
+  else if(bar->bar < 0) {
+    bar->barmove = 1;
+    bar->bar = 0;
+  }
   memcpy(&buf[bar->bar + 1], "-=O=-", 5);
 
   pos = (sinus[bar->tick % 200] / (1000000 / check)) + 1;
@@ -92,14 +101,6 @@ static void fly(struct ProgressData *bar, bool moved)
     bar->tick -= 200;
 
   bar->bar += (moved ? bar->barmove : 0);
-  if(bar->bar >= (bar->width - 6)) {
-    bar->barmove = -1;
-    bar->bar = bar->width - 6;
-  }
-  else if(bar->bar < 0) {
-    bar->barmove = 1;
-    bar->bar = 0;
-  }
 }
 
 /*
