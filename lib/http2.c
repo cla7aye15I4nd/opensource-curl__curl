@@ -839,12 +839,8 @@ static int push_promise(struct Curl_cfilter *cf,
               frame->promised_stream_id);
 
   /* push is never accepted on internal handles (like DoH) */
-  if(data->state.internal) {
-    struct h2_stream_ctx *stream = H2_STREAM_CTX(ctx, data);
-    if(stream)
-      free_push_headers(stream);
+  if(data->state.internal)
     return CURL_PUSH_DENY;
-  }
   if(data->multi->push_cb) {
     struct h2_stream_ctx *stream;
     struct h2_stream_ctx *newstream;
@@ -888,9 +884,6 @@ static int push_promise(struct Curl_cfilter *cf,
                                 data->multi->push_userp);
       CURL_CBAPI_END(&guard);
     }
-
-    /* free the headers again */
-    free_push_headers(stream);
 
     if(rv) {
       DEBUGASSERT((rv > CURL_PUSH_OK) && (rv <= CURL_PUSH_ERROROUT));
@@ -1055,6 +1048,8 @@ static CURLcode on_stream_frame(struct Curl_cfilter *cf,
     break;
   case NGHTTP2_PUSH_PROMISE:
     rv = push_promise(cf, data, &frame->push_promise);
+    /* accepted or not, the headers must not stay for the next one */
+    free_push_headers(stream);
     if(rv) { /* deny! */
       DEBUGASSERT((rv > CURL_PUSH_OK) && (rv <= CURL_PUSH_ERROROUT));
       if(Curl_ngh2_is_fatal(&ctx->ngh2,
