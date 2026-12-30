@@ -2379,7 +2379,14 @@ sub RETR_ftp {
                 senddata $send;
             }
             close_dataconn(0);
-            sendcontrol "226 File transfer complete\r\n";
+            my @done = getpart("reply", "retrresponse$testpart");
+            if(@done) {
+                # the test provides its own final response
+                sendcontrol join("", @done);
+            }
+            else {
+                sendcontrol "226 File transfer complete\r\n";
+            }
         }
     }
     else {
