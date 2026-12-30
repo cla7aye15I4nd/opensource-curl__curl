@@ -29,6 +29,8 @@
 #include "tool_formparse.h"
 #include "tool_parsecfg.h"
 
+#define MAX_FORM_LEVELS 40 /* libcurl does not accept deeper nesting */
+
 /* tool_mime functions. */
 static struct tool_mime *tool_mime_new(struct tool_mime *parent,
                                        toolmimekind kind)
@@ -48,6 +50,16 @@ static struct tool_mime *tool_mime_new(struct tool_mime *parent,
 
 static struct tool_mime *tool_mime_new_parts(struct tool_mime *parent)
 {
+  const struct tool_mime *m;
+  int level = 1;
+
+  for(m = parent; m; m = m->parent) {
+    if(++level > MAX_FORM_LEVELS) {
+      warnf("too many nested multiparts");
+      return NULL;
+    }
+  }
+
   return tool_mime_new(parent, TOOLMIME_PARTS);
 }
 
@@ -175,11 +187,10 @@ static struct tool_mime *tool_mime_new_filedata(struct tool_mime *parent,
 
 void tool_mime_free(struct tool_mime *mime)
 {
-  if(mime) {
+  while(mime) {
+    struct tool_mime *prev = mime->prev;
     if(mime->subparts)
       tool_mime_free(mime->subparts);
-    if(mime->prev)
-      tool_mime_free(mime->prev);
     curlx_safefree(mime->name);
     curlx_safefree(mime->filename);
     curlx_safefree(mime->type);
@@ -187,6 +198,7 @@ void tool_mime_free(struct tool_mime *mime)
     curlx_safefree(mime->data);
     curl_slist_free_all(mime->headers);
     curlx_free(mime);
+    mime = prev;
   }
 }
 
@@ -250,34 +262,51 @@ static int tool_mime_stdin_seek(void *instream, curl_off_t offset, int whence)
 
 #define MAX_FORMPARTS 100000 /* arbitrarily picked */
 
-static CURLcode tool2curlparts(CURL *curl, struct tool_mime *m,
-                               curl_mime *mime)
+/* Make an array of the parts in a list, in the order they were added. The
+   caller frees the array. */
+CURLcode tool_mime_parts(struct tool_mime *m, struct tool_mime ***partsp,
+                         size_t *countp)
 {
-  CURLcode result = CURLE_OK;
   struct tool_mime *curr;
-  struct tool_mime **nodes = NULL;
-  int count;
-  int i;
+  struct tool_mime **nodes;
+  size_t count = 0;
+  size_t i;
 
-  if(!m)
-    return CURLE_OK;
+  *partsp = NULL;
+  *countp = 0;
 
-  for(curr = m, count = 0; curr; curr = curr->prev) {
+  for(curr = m; curr; curr = curr->prev) {
     if(count > MAX_FORMPARTS)
       return CURLE_BAD_FUNCTION_ARGUMENT;
     count++;
   }
+  if(!count)
+    return CURLE_OK;
 
   nodes = curlx_malloc(sizeof(struct tool_mime *) * count);
   if(!nodes)
     return CURLE_OUT_OF_MEMORY;
 
   /* populate array from the end to the beginning */
-  curr = m;
-  for(i = count - 1; i >= 0; i--) {
-    nodes[i] = curr;
-    curr = curr->prev;
-  }
+  for(curr = m, i = count; i; curr = curr->prev)
+    nodes[--i] = curr;
+
+  *partsp = nodes;
+  *countp = count;
+  return CURLE_OK;
+}
+
+static CURLcode tool2curlparts(CURL *curl, struct tool_mime *m,
+                               curl_mime *mime)
+{
+  CURLcode result;
+  struct tool_mime **nodes;
+  size_t count;
+  size_t i;
+
+  result = tool_mime_parts(m, &nodes, &count);
+  if(result)
+    return result;
 
   for(i = 0; i < count; i++) {
     struct tool_mime *node = nodes[i];
