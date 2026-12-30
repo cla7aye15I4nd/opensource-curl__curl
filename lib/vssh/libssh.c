@@ -2018,8 +2018,16 @@ static int myssh_in_SFTP_QUOTE_SETSTAT(struct Curl_easy *data,
 static int myssh_in_SFTP_QUOTE_SYMLINK(struct Curl_easy *data,
                                        struct ssh_conn *sshc)
 {
-  int rc = sftp_symlink(sshc->sftp_session, sshc->quote_path2,
-                        sshc->quote_path1);
+  int rc;
+  /* Send the source first and then the target. That is the order OpenSSH
+     wants and what the libssh2 backend does. sftp_symlink() swaps its two
+     arguments for servers it does not identify as OpenSSH. */
+  if(ssh_get_openssh_version(sshc->ssh_session))
+    rc = sftp_symlink(sshc->sftp_session, sshc->quote_path1,
+                      sshc->quote_path2);
+  else
+    rc = sftp_symlink(sshc->sftp_session, sshc->quote_path2,
+                      sshc->quote_path1);
   if(rc == SSH_AGAIN)
     return rc;
   if(rc && !sshc->acceptfail) {

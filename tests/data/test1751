@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+SFTP
+pre-quote
+symlink
+</keywords>
+</info>
+
+<client>
+<server>
+sftp
+</server>
+<features>
+sftp
+!win32
+</features>
+<name>
+SFTP pre-quote ln and symlink, then get the file via both links
+</name>
+<command>
+--key %LOGDIR/server/curl_client_key --pubkey %LOGDIR/server/curl_client_key.pub -u %USER: -Q "ln %SFTP_PWD/%LOGDIR/file%TESTNUMBER.txt %SFTP_PWD/%LOGDIR/link%TESTNUMBER.a" -Q "symlink %SFTP_PWD/%LOGDIR/link%TESTNUMBER.a %SFTP_PWD/%LOGDIR/link%TESTNUMBER.b" sftp://%HOSTIP:%SSHPORT%SFTP_PWD/%LOGDIR/link%TESTNUMBER.b --insecure
+</command>
+<file name="%LOGDIR/file%TESTNUMBER.txt">
+this is the source file
+</file>
+</client>
+
+<verify>
+<stdout>
+this is the source file
+</stdout>
+</verify>
+</testcase>
