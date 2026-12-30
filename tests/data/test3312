@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+IMAP
+FETCH
+CUSTOMREQUEST
+connection reuse
+</keywords>
+</info>
+
+<reply>
+# The message is sent as a literal. It is larger than one socket read, holds
+# lines that look like the tagged responses to this command and to the next
+# one, and does not end with a newline.
+<data crlf="yes" nonewline="yes">
+%repeat[30 x Message body content that is not an IMAP response. ]%
+A004 OK not a response
+A005 OK not a response either
+end of message
+</data>
+<datacheck crlf="yes">
+</datacheck>
+<servercmd>
+REPLY NOOP * 99 NOOP verified\r\nA005 OK NOOP completed
+</servercmd>
+</reply>
+
+<client>
+<server>
+imap
+</server>
+<name>
+IMAP custom FETCH listing with tagged lines inside a literal
+</name>
+<command>
+imap://%HOSTIP:%IMAPPORT/%TESTNUMBER
+-u user:secret
+-X 'FETCH 1:* BODY[]'
+-w 'connects=%{num_connects}/'
+--next
+imap://%HOSTIP:%IMAPPORT
+-u user:secret
+-X NOOP
+-w 'connects=%{num_connects}/'
+</command>
+</client>
+
+<verify>
+<protocol crlf="yes">
+A001 CAPABILITY
+A002 LOGIN user secret
+A003 SELECT %TESTNUMBER
+A004 FETCH 1:* BODY[]
+A005 NOOP
+A006 LOGOUT
+</protocol>
+<stdout crlf="yes" nonewline="yes">
+connects=1/* 99 NOOP verified
+connects=0/
+</stdout>
+</verify>
+</testcase>

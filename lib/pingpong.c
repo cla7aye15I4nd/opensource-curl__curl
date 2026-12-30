@@ -321,12 +321,22 @@ CURLcode Curl_pp_readresp(struct Curl_easy *data,
 
     do {
       const char *line = curlx_dyn_ptr(&pp->recvbuf);
-      const char *nl = memchr(line, '\n', curlx_dyn_len(&pp->recvbuf));
-      if(nl) {
-        /* a newline is CRLF in pp-talk, so the CR is ignored as
-           the line is not really terminated until the LF comes */
-        size_t length = nl - line + 1;
+      size_t blen = curlx_dyn_len(&pp->recvbuf);
+      const char *nl = memchr(line, '\n', blen);
+      /* a newline is CRLF in pp-talk, so the CR is ignored as
+         the line is not really terminated until the LF comes */
+      size_t length = nl ? (size_t)(nl - line + 1) : 0;
+      bool literal = (pp->literal_bytes > 0);
 
+      if(literal && (!length || (curl_off_t)length > pp->literal_bytes)) {
+        /* the literal ends before the next newline */
+        if((curl_off_t)blen >= pp->literal_bytes)
+          length = (size_t)pp->literal_bytes;
+        else
+          length = 0; /* need more data */
+      }
+
+      if(length) {
         if(memchr(line, 0, length)) {
           /* The response line is passed on as a "header" below, so reject an
              embedded NUL byte the same way verify_header() does for HTTP. */
@@ -345,7 +355,11 @@ CURLcode Curl_pp_readresp(struct Curl_easy *data,
         if(result)
           return result;
 
-        if(pp->endofresp(data, conn, line, length, code)) {
+        if(literal)
+          /* data in a literal is passed on like other lines, but is never a
+             response */
+          pp->literal_bytes -= (curl_off_t)length;
+        else if(pp->endofresp(data, conn, line, length, code)) {
           /* When at "end of response", keep the endofresp line first in the
              buffer since it will be accessed outside (by pingpong
              parsers). Store the overflow counter to inform about additional
@@ -367,7 +381,7 @@ CURLcode Curl_pp_readresp(struct Curl_easy *data,
           curlx_dyn_reset(&pp->recvbuf);
       }
       else {
-        /* without a newline, there is no overflow */
+        /* without a complete line, there is no overflow */
         pp->overflow = 0;
         break;
       }

@@ -289,6 +289,42 @@ static bool imap_matchresp(const char *line, size_t len, const char *cmd)
   return FALSE;
 }
 
+/* Detect IMAP listings vs. downloading a single email */
+static bool is_custom_fetch_listing_match(const char *params)
+{
+  /* match " 1:* (FLAGS ..." or " 1,2,3 (FLAGS ..." */
+  if(*params++ != ' ')
+    return FALSE;
+
+  while(ISDIGIT(*params)) {
+    params++;
+    if(*params == 0)
+      return FALSE;
+  }
+  if(*params == ':')
+    return TRUE;
+  if(*params == ',')
+    return TRUE;
+  return FALSE;
+}
+
+static bool is_custom_fetch_listing(struct IMAP *imap)
+{
+  /* filter out "UID FETCH 1:* (FLAGS ..." queries to list emails */
+  if(!imap->custom)
+    return FALSE;
+  else if(curl_strequal(imap->custom, "FETCH") && imap->custom_params) {
+    const char *p = imap->custom_params;
+    return is_custom_fetch_listing_match(p);
+  }
+  else if(curl_strequal(imap->custom, "UID") && imap->custom_params &&
+          curl_strnequal(imap->custom_params, " FETCH ", 7)) {
+    const char *p = imap->custom_params + 6;
+    return is_custom_fetch_listing_match(p);
+  }
+  return FALSE;
+}
+
 /***********************************************************************
  *
  * imap_endofresp()
@@ -308,6 +344,21 @@ static bool imap_endofresp(struct Curl_easy *data, struct connectdata *conn,
   DEBUGASSERT(imap);
   if(!imapc || !imap)
     return FALSE;
+
+  if(imapc->state == IMAP_LIST && is_custom_fetch_listing(imap)) {
+    /* When a line in a FETCH listing ends with a literal marker, the
+       announced number of bytes is message data that must not be checked
+       for responses. */
+    const char *ptr = imap_find_literal(line, len);
+    if(ptr) {
+      curl_off_t size;
+      ptr++;
+      if(!curlx_str_number(&ptr, &size, CURL_OFF_T_MAX) &&
+         !curlx_str_single(&ptr, '}') &&
+         ((line + len) - ptr == 2) && (*ptr == '\r'))
+        imapc->pp.literal_bytes = size;
+    }
+  }
 
   /* Do we have a tagged command response? */
   id = imapc->resptag;
@@ -1172,42 +1223,6 @@ static CURLcode imap_state_login_resp(struct Curl_easy *data,
     imap_state(data, imapc, IMAP_STOP);
 
   return result;
-}
-
-/* Detect IMAP listings vs. downloading a single email */
-static bool is_custom_fetch_listing_match(const char *params)
-{
-  /* match " 1:* (FLAGS ..." or " 1,2,3 (FLAGS ..." */
-  if(*params++ != ' ')
-    return FALSE;
-
-  while(ISDIGIT(*params)) {
-    params++;
-    if(*params == 0)
-      return FALSE;
-  }
-  if(*params == ':')
-    return TRUE;
-  if(*params == ',')
-    return TRUE;
-  return FALSE;
-}
-
-static bool is_custom_fetch_listing(struct IMAP *imap)
-{
-  /* filter out "UID FETCH 1:* (FLAGS ..." queries to list emails */
-  if(!imap->custom)
-    return FALSE;
-  else if(curl_strequal(imap->custom, "FETCH") && imap->custom_params) {
-    const char *p = imap->custom_params;
-    return is_custom_fetch_listing_match(p);
-  }
-  else if(curl_strequal(imap->custom, "UID") && imap->custom_params &&
-          curl_strnequal(imap->custom_params, " FETCH ", 7)) {
-    const char *p = imap->custom_params + 6;
-    return is_custom_fetch_listing_match(p);
-  }
-  return FALSE;
 }
 
 /* For LIST and SEARCH responses */
