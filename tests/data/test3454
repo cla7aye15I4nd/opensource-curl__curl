@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+HTTP
+HTTP GET
+cookies
+</keywords>
+</info>
+
+<reply>
+<data crlf="headers">
+HTTP/1.1 200 OK
+Content-Length: 4
+
+boo
+</data>
+</reply>
+
+<client>
+<server>
+http
+</server>
+<features>
+cookies
+</features>
+<name>
+Netscape cookie file with empty and left out path fields
+</name>
+<command>
+http://%HOSTIP:%HTTPPORT/we/want/%TESTNUMBER -b %LOGDIR/jar%TESTNUMBER
+</command>
+<file name="%LOGDIR/jar%TESTNUMBER">
+%HOSTIP%TABFALSE%TAB/we/want%TABFALSE%TAB0%TABwithpath%TABone
+%HOSTIP%TABFALSE%TABFALSE%TAB0%TABnopath%TABtwo
+%HOSTIP%TABFALSE%TAB%TABFALSE%TAB0%TABemptypath%TABthree
+</file>
+</client>
+
+<verify>
+<protocol crlf="headers">
+GET /we/want/%TESTNUMBER HTTP/1.1
+Host: %HOSTIP:%HTTPPORT
+User-Agent: curl/%VERSION
+Accept: */*
+Cookie: withpath=one; emptypath=three; nopath=two
+
+</protocol>
+</verify>
+</testcase>
