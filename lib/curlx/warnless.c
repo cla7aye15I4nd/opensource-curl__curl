@@ -36,8 +36,6 @@
 
 #endif /* __INTEL_COMPILER && __unix__ */
 
-#define CURL_MASK_UCHAR   ((unsigned char)~0)
-
 #define CURL_MASK_USHORT  ((unsigned short)~0)
 
 #define CURL_MASK_UINT    ((unsigned int)~0)
@@ -52,15 +50,6 @@
 #pragma warning(push)
 #pragma warning(disable:810) /* conversion may lose significant bits */
 #endif
-
-/*
- * unsigned long to unsigned char
- */
-unsigned char curlx_ultouc(unsigned long ulnum)
-{
-  DEBUGASSERT(ulnum <= (unsigned long)CURL_MASK_UCHAR);
-  return (unsigned char)(ulnum & (unsigned long)CURL_MASK_UCHAR);
-}
 
 /*
  * unsigned size_t to signed int
@@ -164,15 +153,6 @@ unsigned short curlx_uitous(unsigned int uinum)
 {
   DEBUGASSERT(uinum <= (unsigned int)CURL_MASK_USHORT);
   return (unsigned short)(uinum & (unsigned int)CURL_MASK_USHORT);
-}
-
-/*
- * signed int to unsigned size_t
- */
-size_t curlx_sitouz(int sinum)
-{
-  DEBUGASSERT(sinum >= 0);
-  return (size_t)sinum;
 }
 
 #ifdef __INTEL_COMPILER
