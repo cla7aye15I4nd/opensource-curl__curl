@@ -653,10 +653,12 @@ static int cb_h3_acked_req_body(nghttp3_conn *conn, int64_t stream_id,
                                 uint64_t datalen, void *user_data,
                                 void *stream_user_data)
 {
-  struct h3_stream_ctx *stream = stream_user_data;
+  struct Curl_cfilter *cf = user_data;
+  struct h3_stream_ctx *stream;
+  struct Curl_easy *data =
+    Curl_cf_ngtcp2_get_xfer(cf, stream_user_data, &stream);
   size_t skiplen;
 
-  (void)user_data;
   if(!stream)
     return 0;
   /* The server acknowledged `datalen` of bytes from our request body.
@@ -676,6 +678,9 @@ static int cb_h3_acked_req_body(nghttp3_conn *conn, int64_t stream_id,
       return NGHTTP3_ERR_CALLBACK_FAILURE;
     }
   }
+  /* the send buffer has room again, let the upload continue */
+  if(data && Curl_req_want_send(data))
+    Curl_multi_mark_dirty(data);
   return 0;
 }
 
