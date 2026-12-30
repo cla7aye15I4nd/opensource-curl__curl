@@ -30,9 +30,9 @@ Funny-head: yesyes
 http
 </server>
 <name>
-Get -H headers from a file
+Get -H headers from a file with CRLF line endings
 </name>
-<file name="%LOGDIR/heads%TESTNUMBER.txt">
+<file name="%LOGDIR/heads%TESTNUMBER.txt" crlf="yes">
 One: 1
 Two: 2
 no-colon
