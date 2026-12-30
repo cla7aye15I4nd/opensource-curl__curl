@@ -1815,6 +1815,7 @@ TESTCASES = \
   test1965 \
   test1966 \
   test1967 \
+  test1968 \
   test1970 \
   test1971 \
   test1972 \
