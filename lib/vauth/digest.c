@@ -560,6 +560,7 @@ CURLcode Curl_auth_create_digest_md5_message(struct Curl_easy *data,
  * digest  [in/out] - The digest data struct being used and modified.
  *
  * Returns CURLE_OK on success.
+ * @unittest 3331
  */
 CURLcode Curl_auth_decode_digest_http_message(const char *chlg,
                                               struct digestdata *digest)
@@ -740,6 +741,12 @@ CURLcode Curl_auth_decode_digest_http_message(const char *chlg,
     }
     if(result)
       return result;
+  }
+#else
+  /* MD5 is the default when the challenge has no algorithm */
+  if(digest->algo == ALGO_MD5) {
+    Curl_auth_digest_cleanup(digest); /* forget this challenge */
+    return CURLE_NOT_BUILT_IN;
   }
 #endif
 

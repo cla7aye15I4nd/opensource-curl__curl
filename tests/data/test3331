@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+unittest
+HTTP Digest auth
+</keywords>
+</info>
+
+<client>
+<features>
+unittest
+digest
+</features>
+<name>
+Digest challenge without an algorithm, with and without MD5 support
+</name>
+</client>
+</testcase>
