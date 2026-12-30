@@ -338,39 +338,24 @@ ParameterError parseconfig(const char *filename, int max_recursive,
 
 static bool get_line(FILE *input, struct dynbuf *buf, bool *error)
 {
-  CURLcode result;
-  char buffer[128];
+  int c;
   curlx_dyn_reset(buf);
-  while(1) {
-    const char *b = fgets(buffer, sizeof(buffer), input);
-
-    if(b) {
-      size_t rlen = strlen(b);
-
-      if(!rlen)
-        break;
-
-      result = curlx_dyn_addn(buf, b, rlen);
-      if(result) {
-        /* too long line or out of memory */
-        *error = TRUE;
-        return FALSE; /* error */
-      }
-
-      else if((b[rlen - 1] == '\n') || feof(input))
-        return TRUE; /* all good */
-    }
-    else if(ferror(input)) {
-      /* a read error is not the end of the file */
+  while((c = getc(input)) != EOF) {
+    char c_char = (char)c;
+    if(!c_char || curlx_dyn_addn(buf, &c_char, 1)) {
+      /* null byte, too long line or out of memory */
       *error = TRUE;
       return FALSE; /* error */
     }
-    else if(curlx_dyn_len(buf))
+    if(c == '\n')
       return TRUE; /* all good */
-    else
-      break;
   }
-  return FALSE;
+  if(ferror(input)) {
+    /* a read error is not the end of the file */
+    *error = TRUE;
+    return FALSE; /* error */
+  }
+  return curlx_dyn_len(buf) != 0;
 }
 
 /*
