@@ -254,7 +254,8 @@ static CURLcode httpchunk_readwrite(struct Curl_easy *data,
           result = curlx_dyn_addn(&ch->trailer, STRCONST("\x0d\x0a"));
           if(result) {
             ch->state = CHUNK_FAILED;
-            ch->last_code = CHUNKE_OUT_OF_MEMORY;
+            ch->last_code = (result == CURLE_TOO_LARGE) ?
+              CHUNKE_TRAILER_LIMIT : CHUNKE_OUT_OF_MEMORY;
             return result;
           }
           tr = curlx_dyn_ptr(&ch->trailer);
@@ -300,7 +301,8 @@ static CURLcode httpchunk_readwrite(struct Curl_easy *data,
         result = curlx_dyn_addn(&ch->trailer, buf, 1);
         if(result) {
           ch->state = CHUNK_FAILED;
-          ch->last_code = CHUNKE_OUT_OF_MEMORY;
+          ch->last_code = (result == CURLE_TOO_LARGE) ?
+            CHUNKE_TRAILER_LIMIT : CHUNKE_OUT_OF_MEMORY;
           return result;
         }
       }
