@@ -78,6 +78,7 @@ struct per_transfer {
   BIT(noprogress);
   BIT(terminal_binary_ok);
   BIT(was_last_header_empty);
+  BIT(in_trailers);
 
   BIT(added); /* set TRUE when added to the multi handle */
   BIT(abort); /* when doing parallel transfers and this is TRUE then a critical
