@@ -365,6 +365,7 @@ TESTS_C = \
   lib3104.c \
   lib3105.c \
   lib3107.c \
+  lib3108.c \
   lib3171.c \
   lib3173.c \
   lib3207.c \

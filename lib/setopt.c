@@ -1624,8 +1624,8 @@ static CURLcode cookiefile(struct Curl_easy *data, const char *ptr)
     /* clear the list of cookie files */
     Curl_slist_safefree(&data->state.cookielist);
 
-    if(!data->share || !data->share->cookies) {
-      /* throw away all existing cookies if this is not a shared cookie
+    if(!data->share || (data->cookies != data->share->cookies)) {
+      /* throw away all existing cookies if this is not the shared cookie
          container */
       Curl_cookie_clearall(data->cookies);
       Curl_cookie_cleanup(data->cookies);
