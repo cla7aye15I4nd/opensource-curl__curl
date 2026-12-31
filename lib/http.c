@@ -2574,6 +2574,12 @@ static CURLcode http_range(struct Curl_easy *data,
                         "%" FMT_OFF_T "\r\n",
                         data->state.range, total_len - 1, total_len);
       }
+      else if(req_clen < 0) {
+        /* Range was selected for an upload of unknown size, which is sent
+           as an asterisk */
+        data->state.rangeline =
+          curl_maprintf("Content-Range: bytes %s/*\r\n", data->state.range);
+      }
       else {
         /* Range was selected and then we pass the incoming range and append
            total size */
