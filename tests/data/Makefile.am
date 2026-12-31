@@ -1929,6 +1929,7 @@ TESTCASES = \
   test2094 \
   test2095 \
   test2096 \
+  test2099 \
   test2100 \
   test2101 \
   test2102 \
@@ -1941,6 +1942,7 @@ TESTCASES = \
   test2109 \
   test2110 \
   test2111 \
+  test2112 \
   \
   test2113 \
   test2114 \

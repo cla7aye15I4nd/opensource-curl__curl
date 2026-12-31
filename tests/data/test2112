@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+FILE
+--cert-status
+</keywords>
+</info>
+
+<client>
+<features>
+SSL
+!cert-status
+</features>
+<server>
+file
+</server>
+<setenv>
+COLUMNS=10000
+</setenv>
+<name>
+--cert-status with a TLS backend without support for it
+</name>
+<command option="no-include">
+--cert-status --no-progress-meter file://localhost%FILE_PWD/%LOGDIR/test%TESTNUMBER.txt
+</command>
+<file name="%LOGDIR/test%TESTNUMBER.txt">
+hello
+</file>
+</client>
+
+<verify>
+<stdout>
+hello
+</stdout>
+<stripfile>
+s/ with .*/ with [backend]/
+</stripfile>
+<stderr mode="warn">
+Warning: ignoring --cert-status, not supported by libcurl with [backend]
+</stderr>
+</verify>
+</testcase>

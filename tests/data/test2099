@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+FILE
+--capath
+</keywords>
+</info>
+
+<client>
+<features>
+SSL
+rustls
+</features>
+<server>
+file
+</server>
+<setenv>
+COLUMNS=10000
+</setenv>
+<name>
+--capath with a TLS backend without CA path support
+</name>
+<command option="no-include">
+--capath %LOGDIR --no-progress-meter file://localhost%FILE_PWD/%LOGDIR/test%TESTNUMBER.txt
+</command>
+<file name="%LOGDIR/test%TESTNUMBER.txt">
+hello
+</file>
+</client>
+
+<verify>
+<stdout>
+hello
+</stdout>
+<stripfile>
+s/ with .*/ with [backend]/
+</stripfile>
+<stderr mode="warn">
+Warning: ignoring --capath, not supported by libcurl with [backend]
+</stderr>
+</verify>
+</testcase>
