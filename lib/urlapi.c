@@ -534,6 +534,19 @@ static const bool invalid_host_char[256] = {
   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1  /* 0x70-0x7F */
 };
 
+/* A zone id is 1 to MAX_ZONEID_LEN - 1 characters allowed in hostnames */
+static bool zoneid_ok(const char *zone, size_t len)
+{
+  size_t i;
+  if(!len || (len >= MAX_ZONEID_LEN))
+    return FALSE;
+  for(i = 0; i < len; i++) {
+    if(invalid_host_char[(unsigned char)zone[i]])
+      return FALSE;
+  }
+  return TRUE;
+}
+
 /* This function assumes 'hostname' starts with [. It writes the normalized
  * address to 'host' and sets u->zoneid if present.
  *
@@ -561,15 +574,10 @@ UNITTEST CURLUcode ipv6_parse(struct Curl_URL *u, char *hostname,
   /* zone id */
   hp = memchr(hostname, '%', hlen);
   if(hp) {
-    size_t i;
     zonep = hp + 1;
     zonelen = (size_t)(endbracket - zonep);
-    if(!zonelen || (zonelen >= MAX_ZONEID_LEN))
+    if(!zoneid_ok(zonep, zonelen))
       return CURLUE_BAD_IPV6;
-    for(i = 0; i < zonelen; i++) {
-      if(invalid_host_char[(unsigned char)zonep[i]])
-        return CURLUE_BAD_IPV6;
-    }
     hlen = (size_t)(hp - hostname);
   }
 
@@ -2385,7 +2393,11 @@ CURLUcode curl_url_set(CURLU *u, CURLUPart what,
     storep = &u->host;
     break;
   case CURLUPART_ZONEID:
+    /* same rules as for a zone id in a URL, as it ends up in one */
+    if(!zoneid_ok(part, nalloc))
+      return CURLUE_BAD_IPV6;
     storep = &u->zoneid;
+    urlencode = FALSE; /* never */
     break;
   case CURLUPART_PORT:
     return set_url_port(u, part);

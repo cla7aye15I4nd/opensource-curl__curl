@@ -143,6 +143,11 @@ same way it is when libcurl parses a full URL.
 
 If the hostname is a numeric IPv6 address, this field can also be set.
 
+The same rules apply as for a zone ID in a URL: it must be 1 to 15 characters
+long and only hold characters that are allowed in a hostname. It is never URL
+encoded. Any other value makes curl_url_set(3) return *CURLUE_BAD_IPV6* and
+keeps the previous zone ID.
+
 ## CURLUPART_PORT
 
 The port number cannot be URL encoded on set. The given port number is
