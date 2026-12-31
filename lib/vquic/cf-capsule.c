@@ -41,6 +41,7 @@
 struct cf_capsule_ctx {
   struct bufq recvbuf;
   struct bufq sendbuf;
+  BIT(recv_incomplete); /* recvbuf needs more data for a whole capsule */
 };
 
 static void cf_capsule_destroy(struct Curl_cfilter *cf,
@@ -155,6 +156,7 @@ static CURLcode cf_capsule_recv(struct Curl_cfilter *cf,
   *pnread = Curl_capsule_process_udp_raw(cf, data, &ctx->recvbuf,
                                          (unsigned char *)buf, len,
                                          &result);
+  ctx->recv_incomplete = (result == CURLE_AGAIN);
   return result;
 }
 
@@ -163,7 +165,7 @@ static bool cf_capsule_data_pending(struct Curl_cfilter *cf,
 {
   struct cf_capsule_ctx *ctx = cf->ctx;
 
-  if(ctx && !Curl_bufq_is_empty(&ctx->recvbuf))
+  if(ctx && !ctx->recv_incomplete && !Curl_bufq_is_empty(&ctx->recvbuf))
     return TRUE;
   return cf->next ? cf->next->cft->has_data_pending(cf->next, data) : FALSE;
 }
