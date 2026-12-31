@@ -617,7 +617,17 @@ static CURLcode zstd_do_init(struct Curl_easy *data,
   zp->zds = ZSTD_createDStream();
 #endif
 
-  return zp->zds ? CURLE_OK : CURLE_OUT_OF_MEMORY;
+  if(!zp->zds)
+    return CURLE_OUT_OF_MEMORY;
+
+#if ZSTD_VERSION_NUMBER >= 10400
+  /* RFC 9659 does not allow the zstd content coding to use a window larger
+     than 8 MB. Refuse frames asking for more than that, instead of for more
+     than the 128 MB zstd accepts by default. */
+  (void)ZSTD_DCtx_setParameter(zp->zds, ZSTD_d_windowLogMax, 23);
+#endif
+
+  return CURLE_OK;
 }
 
 static CURLcode zstd_do_write(struct Curl_easy *data,
