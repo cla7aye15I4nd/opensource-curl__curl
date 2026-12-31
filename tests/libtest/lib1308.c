@@ -122,6 +122,22 @@ static CURLcode test_lib1308(const char *URL)
                     "file part without a file should be incomplete");
   curl_formfree(post);
 
+  post = last = NULL;
+  rc = curl_formadd(&post, &last, CURLFORM_COPYNAME, "name",
+                    CURLFORM_STREAM, buffer, CURLFORM_FILECONTENT, URL,
+                    CURLFORM_END);
+  t1308_fail_unless(rc == CURL_FORMADD_OPTION_TWICE,
+                    "FILECONTENT after STREAM should fail");
+  curl_formfree(post);
+
+  post = last = NULL;
+  rc = curl_formadd(&post, &last, CURLFORM_COPYNAME, "name",
+                    CURLFORM_BUFFERPTR, buffer, CURLFORM_FILECONTENT, URL,
+                    CURLFORM_END);
+  t1308_fail_unless(rc == CURL_FORMADD_OPTION_TWICE,
+                    "FILECONTENT after BUFFERPTR should fail");
+  curl_formfree(post);
+
   curl_global_cleanup();
 
   return errorcount ? TEST_ERR_FAILURE : CURLE_OK;
