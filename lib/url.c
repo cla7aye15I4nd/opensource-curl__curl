@@ -293,7 +293,7 @@ CURLcode Curl_close(struct Curl_easy **datap)
 #endif
 #ifndef CURL_DISABLE_HSTS
   Curl_hsts_save(data, data->hsts, CURL_EASY_STR(data, STRING_HSTS));
-  if(!data->share || !data->share->hsts)
+  if(!data->share || (data->share->hsts != data->hsts))
     Curl_hsts_cleanup(&data->hsts);
 #endif
   Curl_http_auth_cleanup_digest(data);

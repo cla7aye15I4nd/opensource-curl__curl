@@ -1245,7 +1245,7 @@ static CURLcode setopt_long_misc(struct Curl_easy *data, CURLoption option,
         (uint8_t)(arg & (CURLHSTS_ENABLE | CURLHSTS_READONLYFILE));
     }
     else {
-      if(!data->share || !data->share->hsts)
+      if(!data->share || (data->share->hsts != data->hsts))
         /* throw away the HSTS cache unless shared */
         Curl_hsts_cleanup(&data->hsts);
       else
@@ -2519,7 +2519,7 @@ static CURLcode setopt_cptr_misc(struct Curl_easy *data, CURLoption option,
     else {
       /* clear the list of HSTS files, leave the cache untouched */
       Curl_frzn_strs_safefree(&data->set.a.hsts_files);
-      if(!data->share || !data->share->hsts)
+      if(!data->share || (data->share->hsts != data->hsts))
         curlx_safefree(data->hsts->filename);
     }
     data->state.hsts_flags |= CURLHSTS_ENABLE;
