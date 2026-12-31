@@ -37,6 +37,9 @@ fails. This is currently only known to be required when connecting to
 Tumbleweed's Secure Transport FTPS server using client certificates for
 authentication.
 
+When following a redirect, the string is only sent to the host of the initial
+URL unless CURLOPT_UNRESTRICTED_AUTH(3) is set.
+
 The application does not have to keep the string around after setting this
 option.
 

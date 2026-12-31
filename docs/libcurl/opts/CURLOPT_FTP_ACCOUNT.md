@@ -32,6 +32,9 @@ Pass a pointer to a null-terminated string (or NULL to disable). When an FTP
 server asks for "account data" after username and password has been provided,
 this data is sent off using the ACCT command.
 
+When following a redirect, the account is only sent to the host of the initial
+URL unless CURLOPT_UNRESTRICTED_AUTH(3) is set.
+
 The application does not have to keep the string around after setting this
 option.
 

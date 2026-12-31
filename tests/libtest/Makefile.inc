@@ -321,6 +321,7 @@ TESTS_C = \
   lib2095.c \
   lib2118.c \
   lib2120.c \
+  lib2257.c \
   lib2267.c \
   lib2270.c \
   lib2287.c \

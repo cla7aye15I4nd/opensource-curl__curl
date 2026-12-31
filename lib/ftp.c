@@ -65,6 +65,7 @@
 #include "url.h"
 #include "http_proxy.h"
 #include "vdns/hostip.h"
+#include "vauth/vauth.h"
 #include "curlx/strdup.h"
 #include "curlx/strerr.h"
 #include "curlx/strparse.h"
@@ -2950,7 +2951,9 @@ static CURLcode ftp_state_user_resp(struct Curl_easy *data,
     result = ftp_state_loggedin(data, ftpc);
   }
   else if(ftpcode == 332) {
-    const char *account = CURL_EASY_STR(data, STRING_FTP_ACCOUNT);
+    /* the account is only for the host of the initial URL */
+    const char *account = Curl_auth_allowed_to_host(data) ?
+      CURL_EASY_STR(data, STRING_FTP_ACCOUNT) : NULL;
     if(!account) {
       failf(data, "ACCT requested but none available");
       result = CURLE_LOGIN_DENIED;
@@ -2971,7 +2974,8 @@ static CURLcode ftp_state_user_resp(struct Curl_easy *data,
     530 User ... access denied
     (the server denies to log the specified user) */
 
-    const char *alt = CURL_EASY_STR(data, STRING_FTP_ALTERNATIVE_TO_USER);
+    const char *alt = Curl_auth_allowed_to_host(data) ?
+      CURL_EASY_STR(data, STRING_FTP_ALTERNATIVE_TO_USER) : NULL;
     if(alt && !ftpc->ftp_trying_alternative) {
       /* Ok, USER failed. Let's try the supplied command. */
       if(ftp_has_ctrl(alt)) {
