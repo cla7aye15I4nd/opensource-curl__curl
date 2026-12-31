@@ -1514,10 +1514,19 @@ static int on_header(nghttp2_session *session, const nghttp2_frame *frame,
          * the URL. RFC 7540 section 8.2 says: "A client MUST treat a
          * PUSH_PROMISE for which the server is not authoritative as a stream
          * error of type PROTOCOL_ERROR."
+         * Reset the promised stream only. The transfer it arrived on and the
+         * connection are fine.
          */
-        (void)Curl_ngh2_submit_rst_stream(
-          &ctx->ngh2, NGHTTP2_FLAG_NONE, stream_id, NGHTTP2_PROTOCOL_ERROR);
-        rc = NGHTTP2_ERR_CALLBACK_FAILURE;
+        CURL_TRC_CF(data, cf, "[%d] PUSH_PROMISE for wrong authority",
+                    frame->push_promise.promised_stream_id);
+        free_push_headers(stream);
+        if(Curl_ngh2_is_fatal(&ctx->ngh2,
+             Curl_ngh2_submit_rst_stream(&ctx->ngh2, NGHTTP2_FLAG_NONE,
+               frame->push_promise.promised_stream_id,
+               NGHTTP2_PROTOCOL_ERROR)))
+          rc = NGHTTP2_ERR_CALLBACK_FAILURE;
+        else
+          rc = NGHTTP2_ERR_TEMPORAL_CALLBACK_FAILURE;
       }
       curlx_free(check);
       if(rc)
