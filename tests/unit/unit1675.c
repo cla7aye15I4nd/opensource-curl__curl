@@ -123,7 +123,7 @@ static CURLcode test_unit1675(const char *arg)
         curlx_dyn_free(&host);
         return CURLE_OUT_OF_MEMORY;
       }
-      rc = ipv4_normalize(&host);
+      rc = Curl_ipv4_normalize(&host);
       if(tests[i].out) {
         if((rc != HOST_IPV4) ||
            strcmp(curlx_dyn_ptr(&host), tests[i].out)) {

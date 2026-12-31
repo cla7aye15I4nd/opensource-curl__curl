@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+HTTP
+HTTP GET
+IDN
+HTTP proxy
+noproxy
+</keywords>
+</info>
+
+<reply>
+<data crlf="headers">
+HTTP/1.1 200 OK
+Date: Tue, 09 Nov 2010 14:49:00 GMT
+Content-Length: 3
+Content-Type: text/plain
+
+OK
+</data>
+</reply>
+
+<client>
+<server>
+http
+</server>
+<features>
+IDN
+proxy
+codeset-utf8
+</features>
+<setenv>
+LC_ALL=C.UTF-8
+</setenv>
+<name>
+IDN hostname that maps to an IPv4 number, matched by --noproxy
+</name>
+# The hostname is 2130706433 written with fullwidth digits
+<command>
+http://%hex[%ef%bc%92%ef%bc%91%ef%bc%93%ef%bc%90%ef%bc%97%ef%bc%90%ef%bc%96%ef%bc%94%ef%bc%93%ef%bc%93]hex%:%HTTPPORT/%TESTNUMBER -x http://%HOSTIP:%NOLISTENPORT --noproxy 127.0.0.1
+</command>
+</client>
+
+<verify>
+<protocol crlf="headers">
+GET /%TESTNUMBER HTTP/1.1
+Host: 127.0.0.1:%HTTPPORT
+User-Agent: curl/%VERSION
+Accept: */*
+
+</protocol>
+</verify>
+</testcase>

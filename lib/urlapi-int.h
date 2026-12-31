@@ -49,6 +49,8 @@ struct Curl_URL {
 #define HOST_IPV4    2
 #define HOST_IPV6    3
 
+int Curl_ipv4_normalize(struct dynbuf *host);
+
 #define QUERY_NO      2
 #define QUERY_NOT_YET 3 /* allow to change to query */
 #define QUERY_YES     4

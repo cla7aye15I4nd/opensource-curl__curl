@@ -231,6 +231,18 @@ static CURLcode peer_parse_host(struct Curl_easy *data,
       }
       if(result)
         return result;
+      if(ISDIGIT(pp->tmp_host[0])) {
+        /* the mapped name can be a numerical IPv4 address */
+        struct dynbuf host;
+        curlx_dyn_init(&host, CURL_MAX_INPUT_LENGTH);
+        if(curlx_dyn_add(&host, pp->tmp_host) ||
+           (Curl_ipv4_normalize(&host) == HOST_ERROR)) {
+          curlx_dyn_free(&host);
+          return CURLE_OUT_OF_MEMORY;
+        }
+        curlx_free(pp->tmp_host);
+        pp->tmp_host = curlx_dyn_ptr(&host);
+      }
       pp->host.str = pp->tmp_host;
       pp->host.len = strlen(pp->host.str);
     }
