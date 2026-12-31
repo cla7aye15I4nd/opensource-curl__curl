@@ -619,6 +619,9 @@ sub checksystemfeatures {
                 # nghttp2 supports h2c
                 $feature{"h2c"} = 1;
             }
+            if($libcurl =~ /quiche/i) {
+                $feature{"quiche"} = 1;
+            }
             if($libcurl =~ /AppleIDN/) {
                 $feature{"AppleIDN"} = 1;
             }
