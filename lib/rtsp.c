@@ -223,8 +223,12 @@ static CURLcode rtsp_setup_body(struct Curl_easy *data,
     }
     else {
       if(data->set.postfields) {
-        size_t plen = (data->set.postfieldsize >= 0) ?
-          (size_t)data->set.postfieldsize : strlen(data->set.postfields);
+        size_t plen;
+        if(!curlx_sotouz_fits(data->set.postfieldsize, &plen)) {
+          if(data->set.postfieldsize > 0) /* off_t does not fit into size_t */
+            return CURLE_BAD_FUNCTION_ARGUMENT;
+          plen = strlen(data->set.postfields);
+        }
         req_clen = (curl_off_t)plen;
         result = Curl_creader_set_buf(data, data->set.postfields, plen);
       }
