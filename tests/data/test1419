@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+FTP
+PORT
+timeout
+</keywords>
+</info>
+
+<reply>
+<data nocheck="yes">
+never sent
+</data>
+</reply>
+
+# "localhost" is used for the server since it never goes to the resolver,
+# which this test delays.
+<client>
+<server>
+ftp
+</server>
+<features>
+Debug
+threaded-resolver
+</features>
+<setenv>
+CURL_DBG_RESOLV_FAIL_DELAY=3000
+</setenv>
+<name>
+FTP PORT with a hostname that is slow to resolve and --max-time
+</name>
+<command>
+ftp://localhost:%FTPPORT/%TESTNUMBER -4 -P slow.example --max-time 1
+</command>
+</client>
+
+<verify>
+# CURLE_OPERATION_TIMEDOUT, not the failed resolve that arrives later
+<errorcode>
+28
+</errorcode>
+<protocol crlf="yes">
+USER anonymous
+PASS ftp@example.com
+PWD
+</protocol>
+</verify>
+</testcase>
