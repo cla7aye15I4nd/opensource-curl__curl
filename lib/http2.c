@@ -1502,14 +1502,19 @@ static int on_header(nghttp2_session *session, const nghttp2_frame *frame,
        !strncmp(HTTP_PSEUDO_AUTHORITY, (const char *)name, namelen)) {
       /* pseudo headers are lower case */
       int rc = 0;
-      char *check = curl_maprintf("%s:%d", data->state.origin->hostname,
-                                  data->state.origin->port);
+      const struct Curl_peer *origin = data->state.origin;
+      /* an IPv6 address is in brackets in an authority */
+      size_t hostlen = strlen(origin->hostname) + (origin->ipv6 ? 2 : 0);
+      char *check = curl_maprintf("%s%s%s:%d", origin->ipv6 ? "[" : "",
+                                  origin->hostname, origin->ipv6 ? "]" : "",
+                                  origin->port);
       if(!check)
         /* no memory */
         return NGHTTP2_ERR_CALLBACK_FAILURE;
       if(!curl_strequal(check, (const char *)value) &&
-         ((data->state.origin->port != data->state.origin->scheme->defport) ||
-          !curl_strequal(data->state.origin->hostname, (const char *)value))) {
+         ((origin->port != origin->scheme->defport) ||
+          (valuelen != hostlen) ||
+          !curl_strnequal(check, (const char *)value, hostlen))) {
         /* This is push is not for the same authority that was asked for in
          * the URL. RFC 7540 section 8.2 says: "A client MUST treat a
          * PUSH_PROMISE for which the server is not authoritative as a stream
