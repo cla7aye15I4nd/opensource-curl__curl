@@ -300,6 +300,7 @@ TESTS_C = \
   lib1964.c \
   lib1965.c \
   lib1967.c \
+  lib1968.c \
   lib1970.c \
   lib1971.c \
   lib1972.c \

@@ -602,6 +602,7 @@ static CURLcode http2_send_ping(struct Curl_cfilter *cf,
                                 struct Curl_easy *data)
 {
   struct cf_h2_ctx *ctx = cf->ctx;
+  CURLcode result;
   int rc;
 
   rc = Curl_ngh2_submit_ping(&ctx->ngh2, 0, ZERO_NULL);
@@ -617,7 +618,10 @@ static CURLcode http2_send_ping(struct Curl_cfilter *cf,
           nghttp2_strerror(rc), rc);
     return CURLE_SEND_ERROR;
   }
-  return CURLE_OK;
+
+  /* there might be no other traffic that would flush the buffered frame */
+  result = nw_out_flush(cf, data);
+  return (result == CURLE_AGAIN) ? CURLE_OK : result;
 }
 
 /*

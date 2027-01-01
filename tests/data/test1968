@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+HTTP
+HTTP/2
+curl_easy_upkeep
+</keywords>
+</info>
+
+<client>
+<features>
+http/2
+</features>
+<name>
+curl_easy_upkeep() sends the HTTP/2 PING right away
+</name>
+<tool>
+lib%TESTNUMBER
+</tool>
+<precheck>
+%LIBTESTS lib%TESTNUMBER check
+</precheck>
+<command>
+http://%HOSTIP:%NOLISTENPORT/
+</command>
+</client>
+
+<verify>
+<stdout>
+upkeep 1 returned 0, server got 1 PING
+upkeep 2 returned 0, server got 1 PING
+</stdout>
+</verify>
+</testcase>
