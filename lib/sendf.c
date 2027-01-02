@@ -649,17 +649,6 @@ curl_off_t Curl_creader_def_total_length(struct Curl_easy *data,
 }
 
 /* @unittest 3307 */
-CURLcode Curl_creader_def_resume_from(struct Curl_easy *data,
-                                      struct Curl_creader *reader,
-                                      curl_off_t offset)
-{
-  (void)data;
-  (void)reader;
-  (void)offset;
-  return CURLE_READ_ERROR;
-}
-
-/* @unittest 3307 */
 CURLcode Curl_creader_def_cntrl(struct Curl_easy *data,
                                 struct Curl_creader *reader,
                                 Curl_creader_cntrl opcode)
@@ -838,71 +827,6 @@ static curl_off_t cr_in_total_length(struct Curl_easy *data,
   return ctx->total_len;
 }
 
-static CURLcode cr_in_resume_from(struct Curl_easy *data,
-                                  struct Curl_creader *reader,
-                                  curl_off_t offset)
-{
-  struct cr_in_ctx *ctx = reader->ctx;
-  int seekerr = CURL_SEEKFUNC_CANTSEEK;
-
-  DEBUGASSERT(data->conn);
-  /* already started reading? */
-  if(ctx->read_len)
-    return CURLE_READ_ERROR;
-
-  if(data->set.seek_func) {
-    struct Curl_mapi_guard guard;
-    CURL_CBAPI_START(&guard, data, easy_seek_func);
-    seekerr = data->set.seek_func(data->set.seek_client, offset, SEEK_SET);
-    CURL_CBAPI_END(&guard);
-  }
-
-  if(seekerr != CURL_SEEKFUNC_OK) {
-    curl_off_t passed = 0;
-
-    if(seekerr != CURL_SEEKFUNC_CANTSEEK) {
-      failf(data, "Could not seek stream");
-      return CURLE_READ_ERROR;
-    }
-    /* when seekerr == CURL_SEEKFUNC_CANTSEEK (cannot seek to offset) */
-    do {
-      struct Curl_mapi_guard guard;
-      char scratch[4 * 1024];
-      size_t readthisamountnow =
-        (offset - passed > (curl_off_t)sizeof(scratch)) ?
-        sizeof(scratch) :
-        curlx_sotouz(offset - passed);
-      size_t actuallyread;
-
-      CURL_CBAPI_START(&guard, data, easy_cr_in_resume_from);
-      actuallyread = ctx->read_cb(scratch, 1, readthisamountnow,
-                                  ctx->cb_user_data);
-      CURL_CBAPI_END(&guard);
-
-      passed += actuallyread;
-      if((actuallyread == 0) || (actuallyread > readthisamountnow)) {
-        /* this checks for greater-than only to make sure that the
-           CURL_READFUNC_ABORT return code still aborts */
-        failf(data, "Could only read %" FMT_OFF_T " bytes from the input",
-              passed);
-        return CURLE_READ_ERROR;
-      }
-    } while(passed < offset);
-  }
-
-  /* now, decrease the size of the read */
-  if(ctx->total_len > 0) {
-    ctx->total_len -= offset;
-
-    if(ctx->total_len <= 0) {
-      failf(data, "File already completely uploaded");
-      return CURLE_PARTIAL_FILE;
-    }
-  }
-  /* we have passed, proceed as normal */
-  return CURLE_OK;
-}
-
 static CURLcode cr_in_rewind(struct Curl_easy *data,
                              struct Curl_creader *reader)
 {
@@ -1003,7 +927,6 @@ static const struct Curl_crtype cr_in = {
   Curl_creader_def_close,
   cr_in_needs_rewind,
   cr_in_total_length,
-  cr_in_resume_from,
   cr_in_cntrl,
   cr_in_is_paused,
   Curl_creader_def_done,
@@ -1181,7 +1104,6 @@ static const struct Curl_crtype cr_lc = {
   cr_lc_close,
   Curl_creader_def_needs_rewind,
   cr_lc_total_length,
-  Curl_creader_def_resume_from,
   Curl_creader_def_cntrl,
   Curl_creader_def_is_paused,
   Curl_creader_def_done,
@@ -1375,7 +1297,6 @@ static const struct Curl_crtype cr_null = {
   Curl_creader_def_close,
   Curl_creader_def_needs_rewind,
   cr_null_total_length,
-  Curl_creader_def_resume_from,
   Curl_creader_def_cntrl,
   Curl_creader_def_is_paused,
   Curl_creader_def_done,
@@ -1459,29 +1380,6 @@ static curl_off_t cr_buf_total_length(struct Curl_easy *data,
   return (curl_off_t)ctx->blen;
 }
 
-static CURLcode cr_buf_resume_from(struct Curl_easy *data,
-                                   struct Curl_creader *reader,
-                                   curl_off_t offset)
-{
-  struct cr_buf_ctx *ctx = reader->ctx;
-  size_t boffset;
-
-  (void)data;
-  DEBUGASSERT(data->conn);
-  /* already started reading? */
-  if(ctx->index)
-    return CURLE_READ_ERROR;
-  boffset = curlx_sotouz_range(offset, 0, SIZE_MAX);
-  if(!boffset)
-    return CURLE_OK;
-  if(boffset > ctx->blen)
-    return CURLE_READ_ERROR;
-
-  ctx->buf += boffset;
-  ctx->blen -= boffset;
-  return CURLE_OK;
-}
-
 static const struct Curl_crtype cr_buf = {
   "cr-buf",
   Curl_creader_def_init,
@@ -1489,7 +1387,6 @@ static const struct Curl_crtype cr_buf = {
   Curl_creader_def_close,
   cr_buf_needs_rewind,
   cr_buf_total_length,
-  cr_buf_resume_from,
   cr_buf_cntrl,
   Curl_creader_def_is_paused,
   Curl_creader_def_done,

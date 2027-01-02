@@ -36,15 +36,6 @@ void curlx_str_assign(struct Curl_str *out, const char *str, size_t len)
   out->len = len;
 }
 
-/* remove bytes from the end of the string, never remove more bytes than what
-   the string holds! */
-void curlx_str_trim(struct Curl_str *out, size_t len)
-{
-  DEBUGASSERT(out);
-  DEBUGASSERT(out->len >= len);
-  out->len -= len;
-}
-
 /* Get a word until the first DELIM or end of string. At least one byte long.
    return non-zero on error. If 'max' is zero, it will always return error.
    @unittest 1664 */

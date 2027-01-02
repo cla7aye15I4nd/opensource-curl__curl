@@ -110,7 +110,6 @@ cbapi_fn_props[CURL_CBAPI_FN_LAST - CURL_CBAPI_FN_START] = {
   { CURL_CBAPI_FN_easy_chunk_end,             0 },
   { CURL_CBAPI_FN_easy_closesocket,           0 },
   { CURL_CBAPI_FN_easy_cr_in_read,            0 },
-  { CURL_CBAPI_FN_easy_cr_in_resume_from,     0 },
   { CURL_CBAPI_FN_easy_cw_out_cb,             0 },
   { CURL_CBAPI_FN_easy_fdebug,                1 },
   { CURL_CBAPI_FN_easy_fnmatch_data,          0 },

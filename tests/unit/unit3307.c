@@ -87,7 +87,6 @@ static const struct Curl_crtype t3307_reader = {
   t3307_close,
   Curl_creader_def_needs_rewind,
   t3307_total_length,
-  Curl_creader_def_resume_from,
   Curl_creader_def_cntrl,
   Curl_creader_def_is_paused,
   Curl_creader_def_done,

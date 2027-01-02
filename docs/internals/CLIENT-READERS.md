@@ -54,8 +54,6 @@ struct Curl_crtype {
   bool (*needs_rewind)(struct Curl_easy *data, struct Curl_creader *reader);
   curl_off_t (*total_length)(struct Curl_easy *data,
                              struct Curl_creader *reader);
-  CURLcode (*resume_from)(struct Curl_easy *data,
-                          struct Curl_creader *reader, curl_off_t offset);
   CURLcode (*rewind)(struct Curl_easy *data, struct Curl_creader *reader);
 };
 
@@ -152,19 +150,6 @@ length as reported by the reader in phase `CURL_CR_CLIENT` without asking
 other readers that may transform the raw data. This is useful in estimating
 the size of an upload. The HTTP protocol uses this to determine if `Expect:
 100-continue` shall be done.
-
-## Resuming
-
-Uploads can start at a specific offset, if so requested. The "resume from"
-that offset. This applies to the reader in phase `CURL_CR_CLIENT` that
-delivers the "raw" content. Resumption can fail if the installed reader does
-not support it or if the offset is too large.
-
-The total length reported by the reader changes when resuming. Example:
-resuming an upload of 100 bytes by 25 reports a total length of 75 afterwards.
-
-If `resume_from()` is invoked twice, it is additive. There is currently no way
-to undo a resume.
 
 ## Rewinding
 

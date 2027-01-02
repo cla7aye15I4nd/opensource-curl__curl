@@ -27,8 +27,6 @@
 #define CURLX_FUNCTION_CAST(target_type, func) \
   (target_type)(void (*)(void))(func)
 
-unsigned char curlx_ultouc(unsigned long ulnum);
-
 int curlx_uztosi(size_t uznum);
 
 unsigned long curlx_uztoul(size_t uznum);
@@ -48,8 +46,6 @@ size_t curlx_sotouz(curl_off_t sonum);
 int curlx_sztosi(ssize_t sznum);
 
 unsigned short curlx_uitous(unsigned int uinum);
-
-size_t curlx_sitouz(int sinum);
 
 size_t curlx_uitouz(unsigned int uinum);
 

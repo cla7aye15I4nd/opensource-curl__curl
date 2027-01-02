@@ -200,21 +200,6 @@ timediff_t curlx_timediff_ms(struct curltime newer, struct curltime older)
   return curlx_ptimediff_ms(&newer, &older);
 }
 
-/*
- * Returns: time difference in number of milliseconds, rounded up.
- * For too large diffs it returns max value.
- */
-timediff_t curlx_timediff_ceil_ms(struct curltime newer,
-                                  struct curltime older)
-{
-  timediff_t diff = (timediff_t)newer.tv_sec - older.tv_sec;
-  if(diff >= (TIMEDIFF_T_MAX / 1000))
-    return TIMEDIFF_T_MAX;
-  else if(diff <= (TIMEDIFF_T_MIN / 1000))
-    return TIMEDIFF_T_MIN;
-  return (diff * 1000) + ((newer.tv_usec - older.tv_usec + 999) / 1000);
-}
-
 timediff_t curlx_us_to_ceil_ms(timediff_t us)
 {
   return (us / 1000) + ((us > 0) && (us % 1000));
