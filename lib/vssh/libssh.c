@@ -712,6 +712,7 @@ static int myssh_in_SFTP_QUOTE_STATVFS(struct Curl_easy *data,
       myssh_to(data, sshc, SSH_SFTP_CLOSE);
       sshc->nextstate = SSH_NO_STATE;
       sshc->actualcode = result;
+      return SSH_OK;
     }
   }
   myssh_to(data, sshc, SSH_SFTP_NEXT_QUOTE);
@@ -1685,14 +1686,12 @@ static int myssh_in_SFTP_QUOTE(struct Curl_easy *data,
     myssh_to(data, sshc, SSH_SFTP_QUOTE_UNLINK);
     return SSH_NO_ERROR;
   }
-#ifdef HAS_STATVFS_SUPPORT
   else if(!strncmp(cmd, "statvfs ", 8)) {
     if(*cp)
       return quote_error(data, sshc);
     myssh_to(data, sshc, SSH_SFTP_QUOTE_STATVFS);
     return SSH_NO_ERROR;
   }
-#endif
 
   failf(data, "Unknown SFTP command");
   curlx_safefree(sshc->quote_path1);
