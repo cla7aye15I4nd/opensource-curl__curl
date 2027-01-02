@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+HTTP
+HTTP GET
+chunked Transfer-Encoding
+</keywords>
+</info>
+
+<reply>
+<data nocheck="yes">
+HTTP/1.1 200 OK%CR
+Transfer-Encoding: chunked%CR
+Trailer: long%CR
+Connection: close%CR
+%CR
+4%CR
+data%CR
+0%CR
+long: %repeat[5000 x a]%%CR
+%CR
+</data>
+</reply>
+
+<client>
+<server>
+http
+</server>
+<name>
+HTTP GET with a chunked trailer exceeding the size limit
+</name>
+<command option="no-output">
+http://%HOSTIP:%HTTPPORT/%TESTNUMBER -o %LOGDIR/out%TESTNUMBER -w '%{errormsg}\n'
+</command>
+</client>
+
+<verify>
+<protocol crlf="headers">
+GET /%TESTNUMBER HTTP/1.1
+Host: %HOSTIP:%HTTPPORT
+User-Agent: curl/%VERSION
+Accept: */*
+
+</protocol>
+# CURLE_TOO_LARGE
+<errorcode>
+100
+</errorcode>
+<stdout mode="text">
+trailers exceeded header limit in chunked-encoding
+</stdout>
+</verify>
+</testcase>
