@@ -548,7 +548,7 @@ curl_version_info_data *curl_version_info_ccsid(CURLversion stamp,
   }
 
   for(i = 0; i < sizeof(charfields) / sizeof(charfields[0]); i++) {
-    cpp = (const char **)((char *)p + charfields[i]);
+    cpp = (const char **)((char *)id + charfields[i]);
     if(*cpp && convert_version_info_string(cpp, &cp, &n, ccsid))
       return NULL;
   }
