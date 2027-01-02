@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="US-ASCII"?>
+<testcase>
+<info>
+<keywords>
+SFTP
+SFTP put
+--ftp-create-dirs
+FAILURE
+</keywords>
+</info>
+
+<reply>
+</reply>
+
+<client>
+<server>
+sftp
+</server>
+<name>
+SFTP put with --ftp-create-dirs onto an existing directory
+</name>
+<command>
+--ftp-create-dirs
+--key %LOGDIR/server/curl_client_key
+--pubkey %LOGDIR/server/curl_client_key.pub
+-u %USER:
+-T %LOGDIR/test%TESTNUMBER.dir/file%TESTNUMBER.txt
+sftp://%HOSTIP:%SSHPORT%SFTP_PWD/%LOGDIR/test%TESTNUMBER.dir
+--insecure
+</command>
+<file name="%LOGDIR/test%TESTNUMBER.dir/file%TESTNUMBER.txt">
+Test data
+for ssh upload test
+</file>
+</client>
+
+<verify>
+<errorcode>
+79
+</errorcode>
+</verify>
+</testcase>
